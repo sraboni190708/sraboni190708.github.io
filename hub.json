@@ -15,10 +15,10 @@
           "added": "2026-10-30"
         },
         {
-          "name": "Weekly Exam 01 · Solution of the Week",
-          "href": "study/weekly-exam-01.html",
-          "note": "Udvash Varsity 'Kha' weekly exam 01 · 3 chapters (Bangla, English, GK)",
-          "cards": 45,
+          "name": "Weekly Solve · Varsity 'Kha'",
+          "href": "study/weekly-solve.html",
+          "note": "Udvash weekly exams 01–05 · 15 chapters (Bangla, English, GK per week)",
+          "cards": 219,
           "progressKey": "brain-install-udvash-weekly01-v1",
           "added": "2026-11-27"
         }

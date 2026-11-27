@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weekly Solve Brain Install</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-column game console. Home = scoreboard + chapter "levels"; Play = single card with 4 big answer slabs. */
+:root{
+  --bg:#EDEFF8; --surface:#FFFFFF; --sunk:#E1E5F3; --ink:#151A3B; --muted:#5C6386;
+  --line:#CDD3EA; --accent:#FFB020; --accent-ink:#2A1D00; --coral:#FF5E5B;
+  --good:#16A06A; --good-bg:#DCF5EA; --bad:#D93B3F; --bad-bg:#FCE3E3; --hook-bg:#FFF4D6;
+  --display:"Baloo Da 2","Hind Siliguri",system-ui,sans-serif;
+  --body:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1330; --surface:#181D45; --sunk:#222859; --ink:#EEF0FF; --muted:#A3A9D3;
+  --line:#2E3570; --accent:#FFB82E; --accent-ink:#241800; --coral:#FF7370;
+  --good:#3DD497; --good-bg:#123B33; --bad:#FF6B6E; --bad-bg:#45192A; --hook-bg:#3A3317; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1330; --surface:#181D45; --sunk:#222859; --ink:#EEF0FF; --muted:#A3A9D3;
+  --line:#2E3570; --accent:#FFB82E; --accent-ink:#241800; --coral:#FF7370;
+  --good:#3DD497; --good-bg:#123B33; --bad:#FF6B6E; --bad-bg:#45192A; --hook-bg:#3A3317; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;text-wrap:balance}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:800;font-size:1.6rem;letter-spacing:-.01em}
+.brand b{color:var(--coral)}
+.iconbtn{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.85rem;font-weight:600}
+.board{background:var(--ink);color:var(--bg);border-radius:20px;padding:20px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.lvl{width:88px;height:88px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;text-align:center;font-family:var(--display);line-height:1}
+.lvl small{display:block;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.lvl span{font-size:2.2rem;font-weight:800}
+.stats{display:flex;flex-direction:column;gap:10px;min-width:0}
+.xpbar{height:12px;background:color-mix(in srgb,var(--bg) 22%,transparent);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .5s}
+.chips{display:flex;gap:8px;flex-wrap:wrap;font-size:.85rem}
+.chip{background:color-mix(in srgb,var(--bg) 14%,transparent);padding:3px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+.chip b{color:inherit;font-weight:800}
+.chipbtn{border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.chipbtn:disabled{opacity:.7;cursor:wait}
+.chiplink{border:0;background:none;color:inherit;opacity:.75;text-decoration:underline;cursor:pointer}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mode{border:0;border-radius:16px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:4px;background:var(--surface);box-shadow:0 2px 0 var(--line);transition:transform .1s}
+.mode:hover{transform:translateY(-2px)}
+.mode:active{transform:translateY(1px)}
+.mode h3{font-size:1.25rem}
+.mode p{margin:0;font-size:.85rem;color:var(--muted)}
+.mode.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+.mode.primary p{color:var(--accent-ink);opacity:.8}
+.mode.blitz{background:var(--coral);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--coral) 60%,#000)}
+.mode.blitz p{color:#fff;opacity:.9}
+.sect{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sect h2{font-size:1.3rem}
+.sect span{font-size:.8rem;color:var(--muted)}
+.chapters{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ch{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ch:hover{border-color:var(--accent)}
+.chhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chhead strong{font-weight:600;font-size:1rem;line-height:1.3}
+.code{font-size:.7rem;font-weight:700;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.mbar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden;display:flex}
+.mbar i{display:block;height:100%}
+.mbar .m{background:var(--good)} .mbar .l{background:var(--accent)}
+.chfoot{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chfoot a{color:var(--muted)}
+.tip{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:.88rem;color:var(--muted)}
+.tip b{color:var(--ink)}
+/* play */
+.hud{display:flex;align-items:center;gap:12px}
+.quit{background:none;border:0;font-size:1.4rem;padding:0 4px;color:var(--muted)}
+.prog{flex:1;height:14px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--good);border-radius:99px;transition:width .3s}
+.combo{font-family:var(--display);font-weight:800;font-size:1.2rem;min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.combo.hot{color:var(--coral)}
+.timer{font-family:var(--display);font-weight:800;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:16px;box-shadow:0 3px 0 var(--line)}
+.qmeta{display:flex;gap:8px;flex-wrap:wrap;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.qmeta .again{color:var(--coral)}
+.q{font-size:1.35rem;font-weight:600;line-height:1.4;margin:0}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:1.05rem;transition:transform .08s}
+.opt:hover:not(:disabled){border-color:var(--accent);transform:translateX(3px)}
+.opt kbd{font-family:var(--display);font-weight:800;min-width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunk);font-size:.9rem;flex:none}
+.opt.ok{background:var(--good-bg);border-color:var(--good)}
+.opt.ok kbd{background:var(--good);color:#fff}
+.opt.no{background:var(--bad-bg);border-color:var(--bad);animation:shake .3s}
+.opt.no kbd{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{display:flex;flex-direction:column;gap:12px}
+.verdict{font-family:var(--display);font-weight:800;font-size:1.5rem}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.hook{background:var(--hook-bg);border-radius:12px;padding:12px 14px;font-size:.98rem}
+.hook b{font-family:var(--display);letter-spacing:.04em;font-size:.8rem;text-transform:uppercase;display:block;color:var(--muted)}
+.next{align-self:stretch;border:0;border-radius:14px;padding:14px;background:var(--ink);color:var(--bg);font-family:var(--display);font-weight:800;font-size:1.2rem}
+.next small{font-family:var(--body);font-weight:500;opacity:.6;font-size:.8rem}
+.pop{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:800;font-size:3rem;color:var(--coral);pointer-events:none;animation:pop .9s forwards;z-index:20;text-shadow:0 3px 0 var(--surface)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+/* end */
+.big{font-family:var(--display);font-weight:800;font-size:3rem;line-height:1}
+.endgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.endgrid div{background:var(--bg);border-radius:12px;padding:12px;text-align:center}
+.endgrid b{display:block;font-family:var(--display);font-size:1.7rem;font-variant-numeric:tabular-nums}
+.endgrid span{font-size:.75rem;color:var(--muted)}
+.missed{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.missed li{border-left:4px solid var(--coral);padding:4px 10px;font-size:.92rem}
+.missed li em{font-style:normal;font-weight:700;color:var(--good)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .next{flex:1;min-width:140px}
+.ghost{background:var(--sunk)!important;color:var(--ink)!important}
+/* cram */
+.cram{display:flex;flex-direction:column;gap:8px}
+.cf{background:var(--surface);border-radius:12px;padding:10px 14px;border:1px solid var(--line)}
+.cf p{margin:0;font-size:.95rem}
+.cf .a{font-weight:700;color:var(--good)}
+.cf .h{font-size:.85rem;color:var(--muted);margin-top:4px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;font-size:.85rem}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.xfer{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.xfer h3{font-size:1.15rem}
+.xfer p{margin:0;font-size:.88rem;color:var(--muted)}
+.xfer textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;word-break:break-all}
+.xfer .row button{flex:1;min-width:140px}
+.msg{font-size:.88rem;font-weight:600;min-height:1.2em}
+.msg.ok{color:var(--good)} .msg.no{color:var(--bad)}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+@media (max-width:560px){.modes{grid-template-columns:1fr}.chapters{grid-template-columns:1fr}.board{grid-template-columns:1fr;justify-items:start}.q{font-size:1.18rem}.big{font-size:2.4rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ======================= FACT BANK =======================
+   Format per line:  question ~ correct ~ wrong1|wrong2|wrong3 ~ memory hook (optional)
+*/
+const CH = [
+{id:"ba",code:"W01·বাং",t:"W01 · বাংলা",d:`
+'A Grammar of the Bengalee Language' গ্রন্থটি কে রচনা করেন? ~ উইলিয়াম কেরি ~ ন্যাথানিয়েল ব্রাসি হ্যালহেড|রাজা রামমোহন রায়|ডেভিড হেয়ার ~ শিরোনামে "Bengalee" (ডাবল e) → কেরি। ৮০% ভুল করেছে, ট্র্যাপ হলো হ্যালহেড।
+চলিত রীতি কবে সর্বজনীন প্রমিত রীতি হিসেবে স্বীকৃতি লাভ করে? ~ বিশ শতকের দ্বিতীয় ভাগে ~ উনিশ শতকের সূচনায়|উনিশ শতকের দ্বিতীয় ভাগে|বিশ শতকের সূচনায় ~ বিশ শতক = ১৯০১–২০০০, একবিংশ শতক = ২০০১–২১০০। "বিশ" মানে ১৯০০-এর ঘর, সাবধান!
+'যা ক্রমশ দূরে সরে যাচ্ছে'- এর এক কথায় প্রকাশ কোনটি? ~ অপস্রিয়মাণ ~ উপচীয়মান|পশ্চাদপসরণ|ক্ষীয়মাণ ~ অপ-সরে-যাচ্ছে → অপ-স্রিয়মাণ। ক্ষীয়মাণ = ক্ষয় হচ্ছে, দূরে যাচ্ছে না।
+বাংলা ভাষার সবচেয়ে পুরোনো রীতি হিসেবে কোনটি স্বীকৃত? ~ পদ্য কাব্য রীতি ~ গদ্য কাব্য রীতি|সাধু গদ্য রীতি|প্রমিত কথ্য রীতি ~ চর্যাপদও কবিতা! বাংলা সাহিত্য শুরুই হয়েছে পদ্যে, গদ্য এসেছে অনেক পরে।
+'অপরিচিতা' গল্পের শেষে অনুপমের কল্যাণীর আশেপাশে থাকার সিদ্ধান্ত কীসের ইঙ্গিত দেয়? ~ চূড়ান্ত আত্মজাগরণ ~ নারী জাগরণের সমর্থন|প্রবল অনুশোচনার দহন|নিঃস্বার্থ আত্মত্যাগবোধ ~ গল্পটা অনুপমের নিজের বদলের গল্প, তাই উত্তর তার "আত্ম"-জাগরণ।
+'যা পূর্বে ছিল কিন্তু এখন নেই' এক কথায় কী হবে? ~ ভূতপূর্ব ~ অপূর্ব|অদৃষ্টপূর্ব|অভূতপূর্ব ~ ভূত = অতীত। অদৃষ্টপূর্ব = যা পূর্বে দেখা হয়নি, অভূতপূর্ব = যা পূর্বে হয়নি।
+বৈষ্ণব পদাবলির আদি রচয়িতা কে ছিলেন? ~ বিদ্যাপতি ~ জ্ঞানদাস|চণ্ডীদাস|গোবিন্দদাস ~ আদি = প্রথম। "বিদ্যা" দিয়ে শুরু, যেমন পড়াশোনা শুরু হয় বিদ্যা দিয়ে।
+"আমার পিতা এক কালে গরিব ছিলেন"- এই বাক্যে 'গরিব' শব্দটির উৎস-ভাষা কোনটি? ~ আরবি ~ ফারসি|হিন্দি|ফরাসি ~ গরিব, কানুন, নগদ, হিসাব সবই আরবি। "গরিবের হিসাব নগদে, কানুন মেনে।"
+চর্যাপদের তিব্বতি অনুবাদ কে আবিষ্কার করেন? ~ প্রবোধচন্দ্র বাগচী ~ মুনিদত্ত|কীর্তিচন্দ্র|হরপ্রসাদ শাস্ত্রী ~ শাস্ত্রী মূল পুঁথি পান, কিন্তু তিব্বতি অনুবাদ খুঁজে পান বাগচী। ৬৮% এখানে ভুল করেছে।
+'যা কোনোভাবেই নিবারণ করা যায় না'- এক কথায় কী হবে? ~ অনিবার্য ~ দুর্নিবার|অদম্য|দুর্দমনীয় ~ অ + নিবার্য = নিবারণ করাই যায় না। "দুর্" মানে কষ্টে, "অ" মানে একেবারেই না।
+`},
+{id:"en",code:"W01·ENG",t:"W01 · English",d:`
+Choose the correct spelling. ~ Beseech ~ Apparetus|Bunglow|Anouncement ~ Be-SEE-ch: you SEE yourself begging. The others: Apparatus, Bungalow, Announcement.
+What is the meaning of the idiom 'bring to book'? ~ To call to account ~ To hand over a book|To read attentively|To record in a register ~ Nothing to do with reading! The "book" is the account book you get held to.
+The synonym of 'Exquisite' is— ~ dainty ~ feeble|superficial|alleviated ~ Exquisite = delicate = dainty. Think of an exquisite, dainty teacup.
+Which of the following is an antonym for 'Veritable'? ~ Dubious ~ Stagnant|Unmitigated|Surpassing ~ Veritable has "veri" like verify = truth, authentic. Opposite of true = dubious.
+"The author's latest novel brought in substantial royalties." In this sentence, 'brought in' means— ~ to generate income ~ to write a novel quickly|to criticize someone publicly|to introduce a new character ~ Royalties = money. The novel brought money IN = generated income.
+What is the structure of the sentence 'I was walking in the morning'? ~ S + VI + Adverbial ~ S + VT + Adverbial|S + LV + Adjective|S + LV + Prepositional phrase ~ Walking takes no object, so intransitive (VI). "In the morning" tells when = adverbial.
+What surprised me the most was how _______. ~ I happened to have met Jewel in the seminar ~ did I happen to have met Jewel in the seminar|I was happened to meet Jewel in the seminar|was I happened to meet Jewel in the seminar ~ After "how" in a clause, no question order (no "did I", "was I"). And never "was happened".
+The phrase 'a dime a dozen' means— ~ Something that is very common ~ Very expensive and rare|A very profitable business deal|Twelve items worth ten cents ~ A dime = 10 cents, a dozen = 12. Twelve for ten cents = so common it's cheap. Trap: option d is the literal meaning.
+Which one is the incorrect spelling? ~ Accomodate ~ Mischief|Impudence|Embarrass ~ Accommodate has room for double c AND double m. Embarrass also doubles both r and s.
+Choose the incorrect spelling. ~ Amoebea ~ Ascertain|Bizarre|Belligerent ~ Correct is Amoeba, no extra e before the a.
+The phrase 'bad blood' means— ~ Ill feeling or Animosity ~ A serious illness|An imperial lineage|High blood pressure ~ Not medical! Bad blood between two people = hostility. Opposite trap: blue blood = royal lineage.
+Which of the following sentences correctly follows the structure: Subject + Linking Verb + Adjective Complement? ~ The weather turned cold. ~ The driver drove the car carefully.|The roses in the garden had fallen.|The teacher looked at the student angrily. ~ "Turned" works like "became" (linking), and cold describes the weather (adjective). Carefully and angrily are adverbs, so no.
+Choose the correct spelling. ~ Assassination ~ Acknowlegement|Billionnaire|Buletin ~ ASS-ASS-ination: two "ass" pairs. The others: Acknowledgement, Billionaire, Bulletin.
+What is the antonym of 'Endurance'? ~ Expiration ~ Persistence|Fragment|Resilience ~ Persistence and resilience are synonyms of endurance, so they're traps. Endure = keep going, expire = come to an end.
+Which of the following sentences contains a finite verb? ~ Food cooked in iron pots contains more iron. ~ The dynamic leader motivating his team members constantly.|The important documents signed by the manager last week.|Having finished the difficult assignment, he submitting it before deadline. ~ "Contains" has a subject and tense = finite. Motivating, signed, submitting are left hanging without a helper verb.
+`},
+{id:"gk",code:"W01·GK",t:"W01 · সাধারণ জ্ঞান",d:`
+'সত্যপীরের ভিটা' কোন প্রত্নতাত্ত্বিক নিদর্শনের সাথে সম্পর্কিত? ~ পাহাড়পুর ~ মহাস্থানগড়|ময়নামতি|উয়ারী বটেশ্বর ~ পাহাড়পুর = সোমপুর মহাবিহার, নওগাঁ। "পীর থাকেন পাহাড়ে" ভাবো।
+ইলিয়াস শাহি বংশের শেষ সুলতান কে ছিলেন? ~ জালালউদ্দিন ফতেহ শাহ ~ শামসুদ্দিন ইলিয়াস শাহ|সিকান্দার শাহ|ইখতিয়ার উদ্দিন গাজি শাহ ~ শুরু ইলিয়াস শাহ (শাহ-ই-বাঙ্গালা), শেষ ফতেহ শাহ। ফতেহ = বিজয়, কিন্তু বংশ এখানেই শেষ!
+কোন মুসলিম চিন্তাবিদ প্রথম 'দ্বি-জাতি তত্ত্ব' সম্পর্কে ধারণা দেন? ~ সৈয়দ আহমদ খান ~ আল্লামা ইকবাল|মোহাম্মদ আলী জিন্নাহ|মাওলানা আকরাম খাঁ ~ কীওয়ার্ড "প্রথম"। ৬৩% জিন্নাহ দাগিয়েছে, কিন্তু ধারণা প্রথম দেন সৈয়দ আহমদ।
+ইবনে বতুতা কোন শাসককে 'দিল্লির শ্রেষ্ঠ শাসক' হিসেবে আখ্যায়িত করেছেন? ~ আলাউদ্দিন খলজি ~ আলাউদ্দিন হুসেন শাহ|মুহম্মদ বিন তুঘলক|আলাউদ্দিন ফিরোজ শাহ ~ তিনটা "আলাউদ্দিন" অপশনে! দিল্লির শ্রেষ্ঠ = খলজি; হুসেন শাহ বাংলার।
+ছিয়াত্তরের মন্বন্তরের সময়ে বাংলার গভর্নর কে ছিলেন? ~ লর্ড কার্টিয়ার ~ লর্ড ওয়ারেন হেস্টিংস|লর্ড ক্লাইভ|লর্ড এলগিন ~ ১১৭৬ বঙ্গাব্দ = ১৭৭০ সাল। "ছিয়াত্তর" এসেছে ১১৭৬ থেকে।
+'বৈরাগীর মুড়া' কোন প্রত্নতাত্ত্বিক নিদর্শনের সাথে সম্পর্কিত? ~ ময়নামতি ~ মহাস্থানগড়|উয়ারী-বটেশ্বর|সোমপুর বিহার ~ জোড়া মনে রাখো: সত্যপীরের ভিটা = পাহাড়পুর, বৈরাগীর মুড়া = ময়নামতি।
+'মহারাজাধিরাজ' কার উপাধি? ~ প্রথম চন্দ্রগুপ্ত ~ শ্রীগুপ্ত|দ্বিতীয় চন্দ্রগুপ্ত|অশোক ~ প্রথম = মহারাজাধিরাজ, দ্বিতীয় = বিক্রমাদিত্য। এক আর দুই গুলিয়ো না।
+চকবাজারে অবস্থিত 'বড় কাটরা' কে নির্মাণ করেন? ~ শাহ সুজা ~ মীর জুমলা|শায়েস্তা খান|ইসলাম খান ~ বড় কাটরা = শাহ সুজা, ছোট কাটরা = শায়েস্তা খান।
+আলাউদ্দিন হুসেন শাহের রাজধানী কোথায় ছিল? ~ একডালা ~ সোনারগাঁও|বিক্রমপুর|কোটালিপাড়া ~ হুসেন শাহ রাজধানী একডালাতে সরিয়ে নেন।
+'ভারতের তোতাপাখি' খ্যাত আমির খসরু কোন মামলুক সুলতানের সভাকবি ছিলেন? ~ গিয়াসউদ্দিন বলবন ~ কুতুবউদ্দিন আইবেক|শামসুদ্দিন ইলতুৎমিশ|নাসির উদ্দিন মাহমুদ শাহ ~ তোতাপাখি "বলে", সুলতান "বলবন"। বলা-বলবন!
+কোন শাসক 'আলা-ই-দরওয়াজা' নির্মাণ করেন? ~ আলাউদ্দিন খলজি ~ জালালুদ্দিন খলজি|আলাউদ্দিন হুসেন শাহ|কুতুবউদ্দিন মাহমুদ শাহ ~ "আলা"-ই-দরওয়াজা = "আলা"-উদ্দিন খলজি। নামেই উত্তর।
+বাংলায় মুসলিম শাসকদের মধ্যে সর্বপ্রথম নৌবাহিনী গড়ে তোলেন- ~ গিয়াসউদ্দিন ইওজ খলজি ~ আলাউদ্দিন হুসেন শাহ|ফখরুদ্দিন মুবারক শাহ|জালালউদ্দিন ফতেহ শাহ ~ "গিয়াসউদ্দিন" দুইজন আছে! ইওজ খলজি = বাংলার প্রথম নৌবাহিনী, বলবন = আমির খসরুর সুলতান।
+কোন মোগল সম্রাট 'দেওয়ান-ই-আম' ও 'দেওয়ান-ই-খাস' নির্মাণ করেন? ~ সম্রাট শাহজাহান ~ সম্রাট আওরঙ্গজেব|সম্রাট আকবর|সম্রাট জাহাঙ্গীর ~ শাহজাহান = Prince of builders: তাজমহল, লাল কেল্লা, আর এই দুই দেওয়ান।
+'তেভাগা' আন্দোলনকে কেন্দ্র করে রচিত 'নাঢ়াই' উপন্যাসের লেখক কে? ~ শওকত আলী ~ শওকত ওসমান|হাসান হাফিজুর রহমান|আলাউদ্দিন আল আজাদ ~ দুই শওকত! নাঢ়াই = শওকত আলী। তেভাগার নেত্রী ইলা মিত্র, নাচোল।
+জঙ্গলবাড়ি দুর্গ কোন জেলায় অবস্থিত? ~ কিশোরগঞ্জ ~ মুন্সীগঞ্জ|নারায়ণগঞ্জ|ঠাকুরগাঁও ~ সব অপশনেই "গঞ্জ"/"গাঁও"। জঙ্গলের "কিশোর" = কিশোরগঞ্জ।
+ঈশা খাঁর রাজধানী কোথায় ছিল? ~ কতরাব ~ দেবগিরি|রাজমহল|পাণ্ডুয়া ~ ঈশা খাঁ "কত রাব" (কতরাব) থেকে রাজ চালাতেন।
+কোনটি সুলতানি আমলের কীর্তি নয়? ~ সাত গম্বুজ মসজিদ ~ ছোটো সোনা মসজিদ|একলাখি মসজিদ|বাঘা মসজিদ ~ সাত গম্বুজ = মোহাম্মদপুর (মোগল)। ট্র্যাপ: ষাট গম্বুজ = বাগেরহাট, সেটা সুলতানি। সাত ≠ ষাট!
+'হুমায়ুননামা' কে লিখেছেন? ~ গুলবদন বেগম ~ সম্রাট আকবর|সম্রাট হুমায়ুন|আবুল ফজল ~ হুমায়ুনের বোন গুলবদন। ৪৯% আকবর দাগিয়েছে, আবুল ফজল লিখেছেন আকবরনামা।
+বঙ্কিমচন্দ্রের উপন্যাস 'আনন্দমঠ' কোন বিদ্রোহকে কেন্দ্র করে রচিত? ~ ফকির সন্ন্যাসী বিদ্রোহ ~ বারাসাত বিদ্রোহ|সাঁওতাল বিদ্রোহ|সিপাহি বিদ্রোহ ~ "মঠ" মানে সন্ন্যাসীদের আশ্রম। মঠ → সন্ন্যাসী।
+আলাউদ্দিন হুসেন শাহ সম্পর্কে কোন তথ্যটি অপ্রাসঙ্গিক? ~ বাংলার শেষ স্বাধীন সুলতান ~ ছোট সোনা মসজিদ নির্মাণ|বঙ্গের মুসলিম শাসনের স্বর্ণযুগ|একডালাতে রাজধানী স্থানান্তর ~ হুসেন শাহের সময় ছিল স্বর্ণযুগ, শেষ যুগ নয়। শুরুর দিকের তারকাকে "শেষ" বলা ভুল।
+`},
+
+{id:"w2ba",code:"W02·বাং",t:"W02 · বাংলা",d:`
+ওষ্ঠ্য ব্যঞ্জনধ্বনি উচ্চারণে মুখ্য বাক্প্রত্যঙ্গ হিসেবে কোনটি কাজ করে? ~ নিচের ঠোঁট ~ উপরের ঠোঁট|দন্তমূল|জিভের ডগা ~ প-ফ-ব-ভ-ম বলে দেখো: নড়ে নিচের ঠোঁট, উপরেরটা বসে থাকে।
+কোন শব্দগুচ্ছ অভিধানের ক্রম অনুযায়ী সঠিকভাবে সজ্জিত? ~ জ্ঞান, জ্বর, জ্বলন্ত, জ্যামিতি ~ জ্যামিতি, জ্ঞান, জ্বর, জ্বলন্ত|জ্ঞান, জ্বর, জ্যামিতি, জ্বলন্ত|জ্বর, জ্যামিতি, জ্বলন্ত, জ্ঞান ~ জ-এর পরে যে বর্ণ: ঞ (জ্ঞ) → ব (জ্ব) → য (জ্য)। বর্ণমালায় ঞ আগে, য পরে।
+'বাস করিবার ইচ্ছা'- এর এক কথায় কী হবে? ~ বিবৎসা ~ বিবক্ষা|বাসক্ষা|বিসৎসা ~ ইচ্ছা মানেই "-সা": জিগীষা, পিপাসা, বিবৎসা। বিবক্ষা = বলার ইচ্ছা, ট্র্যাপ!
+কাজী নজরুল ইসলাম অভিনীত চলচ্চিত্র- ~ ধ্রুব ~ চৌরঙ্গী|সাপুড়ে|ধূপছায়া ~ 'ধ্রুব' ছবিতে নজরুল নারদের (পৌরাণিক চরিত্র) ভূমিকায় অভিনয় করেন।
+নিচের কোনটি নিম্ন-মধ্য সম্মুখ স্বরধ্বনি? ~ অ্যা ~ অ|এ|ও ~ সম্মুখ সারি: ই (উচ্চ) → এ → অ্যা (নিম্ন-মধ্য)। অ আর ও পশ্চাৎ সারির।
+"আমি ভরা-তরী করি ভরা-ডুবি, আমি টর্পেডো, আমি ভীম ভাসমান মাইন।" উদ্ধৃত চরণে 'ভাসমান' শব্দটি কোন পদ? ~ বিশেষণ ~ বিশেষ্য|ক্রিয়াবিশেষণ|ক্রিয়া ~ কেমন মাইন? ভাসমান মাইন। "কেমন" এর উত্তর = বিশেষণ।
+"আমার বলিতে দ্বিধা নাই যে, আমি আজ তাঁহাদেরই দলে, যাঁহারা কর্মী নন-ধ্যানী।" - এটি কোন ধরনের বাক্য? ~ জটিল বাক্য ~ সরল বাক্য|যৌগিক বাক্য|খণ্ড বাক্য ~ "যে", "যাঁহারা-তাঁহাদেরই" এর মতো সাপেক্ষ শব্দ দেখলেই জটিল বাক্য।
+'হোম বা যজ্ঞ ত্যাগ করেছে এমন'—ব্যক্তিকে কী বলে? ~ বীতহব্য ~ সন্ন্যাসী|বীতশ্রদ্ধ|যাজ্ঞিক ~ হব্য = যজ্ঞের আহুতি, বীত = ত্যাগ করা। সন্ন্যাসী = সংসার ত্যাগী, বীতশ্রদ্ধ = শ্রদ্ধা ত্যাগ, যাজ্ঞিক = যজ্ঞ পরিচালনাকারী।
+'অণুবীক্ষণ' শব্দটিতে অক্ষর কয়টি? ~ চার ~ তিন|পাঁচ|ছয় ~ অ-ণু-বীক্-ষণ = চার অক্ষর (একবারে যতটুকু উচ্চারণ হয়)।
+'ড়' ও 'ঢ়' ব্যঞ্জনধ্বনি দুটি উচ্চারণের সময় জিভের সামনের অংশ কোথায় টোকা দেওয়ার মতো একবার ছুঁয়ে যায়? ~ মূর্ধায় ~ দন্তমূলে|শক্ত তালুতে|স্বরযন্ত্রে ~ ড় আর ঢ় = তাড়নজাত ধ্বনি। "টোকা" দেখলেই মূর্ধা।
+`},
+{id:"w2en",code:"W02·ENG",t:"W02 · English",d:`
+My cousin _____ chicken pox this weekend. ~ came down with ~ came round with|came along with|came over with ~ Come down with = fall ill with (আক্রান্ত হওয়া). Illness goes "down" on you.
+Choose the correct spelling. ~ Connoisseur ~ Combution|Comemorate|Cappaccino ~ A connoisseur knows art, food and cuisine. Double n, double s. The others: Combustion, Commemorate, Cappuccino.
+_____ respect your point of view, I cannot agree. ~ Much as I ~ As much I|I also|So much as I ~ "Much as I respect..." = although I respect. Fixed opening, no extra "as" or "so".
+The expression 'Dearth' means- ~ Shortage ~ Abundance|Darkness|Wealth ~ Dearth sounds like death: when food dies out, there's a shortage. Abundance is the opposite trap.
+What is the abstract noun form of the word 'Brief'? ~ Brevity ~ Briefness|Briefly|Briefing ~ Brief → brevity, like a "brief" life is "brevity". Briefly is an adverb.
+The antonym of 'Dismal' is— ~ Cheerful ~ Gloomy|Miserable|Modern ~ Gloomy and miserable are synonyms of dismal, so both are traps.
+The Prime Minister called the bereaved family to condole _____ them on their tragic loss. ~ with ~ for|to|at ~ Condole WITH someone (সমবেদনা জানানো). Bereaved = শোকাহত.
+Find the word which is in plural form. ~ Syllabi ~ Curriculum|Alumnus|Nucleus ~ -um → -a, -us → -i. Syllabus → syllabi, like radius → radii. The other three are still singular.
+Which theme is implied in Emily Dickinson's poem 'I Died for Beauty'? ~ Beauty and truth are essentially identical. ~ Affection for one's relatives is vital.|Truth and beauty represent distinct concepts.|Another individual is resting alongside the speaker's room. ~ "Distinct" is the exact opposite trap. Dickinson says beauty and truth are one.
+I was cut to the quick by your behaviour. Here 'cut to the quick' means- ~ hurt ~ confident|insult|affectional ~ The "quick" is the tender skin under your nail. Cut there = deeply hurt.
+What is the feminine gender of the word 'Fox'? ~ Vixen ~ Foxess|Bitch|Ewe ~ Bitch = female dog, ewe = female sheep. Fox → vixen (V for vixen, F for fox).
+The phrase 'Down-to-earth' means: ~ Realistic ~ Close to nature|Soft hearted|Dead ~ Feet on the ground = practical, realistic. Not literally "close to nature".
+Choose the correctly spelled word. ~ Conscientious ~ Colloqual|Colum|Cencus ~ Con-SCIENCE-tious: hides the word "science". The others: Colloquial, Column (silent n, like campaign's silent g), Census.
+Choose the correct article in the following sentence. He is playing _____ flute. ~ the ~ a|no article|an ~ Musical instruments take "the": play the flute, play the guitar.
+The synonym of the word 'Dogmatic'- ~ Obdurate ~ Rational|Liberal|Deliberate ~ Dogmatic = stubbornly sure. Obdurate = stubborn. Rational and liberal are near-opposites.
+`},
+{id:"w2gk",code:"W02·GK",t:"W02 · সাধারণ জ্ঞান",d:`
+১৯৭১ সালে গৃহীত স্বাধীনতার ঘোষণাপত্রের লেখক কে? ~ ব্যারিস্টার এম. আমীর-উল ইসলাম ~ অধ্যাপক এম ইউসুফ আলী|এম এ মান্নান|মোহাম্মদ উল্লাহ ~ লেখক আমীর-উল ইসলাম, পাঠ করেন ইউসুফ আলী। লেখা আর পড়া গুলিয়ো না!
+নিচের কোনটি মুক্তিযুদ্ধভিত্তিক গ্রন্থ নয়? ~ আগুনপাখি ~ আগুনের পরশমণি|জোছনা ও জননীর গল্প|উপমহাদেশ ~ দুই "আগুন"! আগুনের পরশমণি মুক্তিযুদ্ধের (হুমায়ূন আহমেদ), আগুনপাখি নয়।
+'আবার তোরা মানুষ হ' চলচ্চিত্রটির পরিচালক কে? ~ খান আতাউর রহমান ~ জহির রায়হান|আমজাদ হোসেন|হুমায়ূন আহমেদ ~ জহির রায়হান = Stop Genocide, A State is Born। 'আবার তোরা মানুষ হ' = খান আতা।
+'সংশপ্তক' ভাস্কর্যটি কোন বিশ্ববিদ্যালয়ে অবস্থিত? ~ জাহাঙ্গীরনগর বিশ্ববিদ্যালয় ~ ঢাকা বিশ্ববিদ্যালয়|রাজশাহী বিশ্ববিদ্যালয়|বাংলাদেশ কৃষি বিশ্ববিদ্যালয় ~ সংশপ্তকের ভাস্কর হামিদুজ্জামান খান। সং-জা: সংশপ্তক জাহাঙ্গীরনগরে।
+বীরশ্রেষ্ঠ সিপাহি হামিদুর রহমান কোন সেক্টরে মুক্তিযুদ্ধে অংশগ্রহণ করেন? ~ ৪নং ~ ২নং|৮নং|১০নং ~ হামিদুর = ৪ নং সেক্টর।
+মুক্তিযুদ্ধকালীন গাজীপুর অঞ্চলে কোন আঞ্চলিক বাহিনী সশস্ত্র প্রতিরোধ গড়ে তোলে? ~ আফসার বাহিনী ~ জিয়া বাহিনী|লতিফ মির্জা বাহিনী|হালিম বাহিনী ~ গাজীপুরের "গা"-তে আফসারের "আ"।
+ভাষা আন্দোলনের ইতিহাস নিয়ে রচিত প্রথম বইয়ের নাম কী? ~ ভাষা আন্দোলনের ইতিহাস ~ রক্তাক্ত ২১|বাংলা আমার গর্ব|মৌনতা ~ সহজ! প্রথম বইয়ের নামই "ভাষা আন্দোলনের ইতিহাস", লেখক অধ্যাপক আবুল কাশেম।
+১৯৭০-এর নির্বাচনে জাতীয় পরিষদে পূর্ব পাকিস্তানের মোট কয়টি আসন ছিল? ~ ১৬৯টি ~ ১৬০টি|১৬২টি|১৬৭টি ~ মোট ১৬৯টি আসন। ১৬০, ১৬২, ১৬৭ সবই কাছাকাছি সংখ্যার ফাঁদ।
+কোন তারিখে আসাদুজ্জামান আসাদ পুলিশের গুলিতে শহিদ হন? ~ ২০ জানুয়ারি, ১৯৬৯ ~ ১৮ জানুয়ারি, ১৯৬৯|২২ জানুয়ারি, ১৯৬৯|২৪ জানুয়ারি, ১৯৬৯ ~ আসাদ = ২০ জানুয়ারি। সব অপশনই জানুয়ারি ১৯৬৯, শুধু তারিখ মুখস্থ রাখো।
+'রাষ্ট্রভাষা সংগ্রাম পরিষদ'-এর আহ্বায়ক কে ছিলেন? ~ নুরুল হক ভূঁইয়া ~ শামসুল আলম|আবদুল মতিন|কাজী গোলাম মাহবুব ~ রাষ্ট্রভাষা সংগ্রাম পরিষদ = নুরুল হক ভূঁইয়া।
+'বীরপ্রতীক' খেতাবপ্রাপ্ত সর্বকনিষ্ঠ মুক্তিযোদ্ধার নাম কী? ~ শহীদুল ইসলাম লালু ~ আকবর হোসেন|মোহাম্মদ শফিউল্লাহ|মাহবুব-উল-আলম ~ লালু ছিল মাত্র ১২ বছরের। "লালু" নামেই ছোট্ট শিশু।
+বর্তমানে বাংলাদেশে বীর উত্তম ও বীর প্রতীক খেতাবপ্রাপ্ত মুক্তিযোদ্ধার সংখ্যা যথাক্রমে কত? ~ ৬৭ ও ৪২৪ ~ ৬৮ ও ৪২৬|৬৮ ও ৪২৪|৬৭ ও ৪২৬ ~ "বর্তমানে" শব্দটাই কী! আগে ছিল ৬৮ ও ৪২৬; বীর উত্তম থেকে ১ জন, বীর প্রতীক থেকে ২ জন বাদ গিয়ে এখন ৬৭ ও ৪২৪।
+বাংলাদেশকে স্বীকৃতিদানকারী প্রথম মুসলিম দেশ কোনটি? ~ সেনেগাল ~ মালয়েশিয়া|ইরাক|ইরান ~ প্রথম মুসলিম = সেনেগাল, প্রথম আরব = ইরাক, একদম প্রথম = ভুটান (তারপর ভারত), প্রথম ইউরোপীয় = পূর্ব জার্মানি।
+'এক সাগর রক্তের বিনিময়ে বাংলার স্বাধীনতা আনলে যারা'- গানটির রচয়িতা কে? ~ গোবিন্দ হালদার ~ শামসুর রাহমান|আবু জাফর ওবায়দুল্লাহ|খান আতাউর রহমান ~ গোবিন্দ হালদার = মুক্তিযুদ্ধের গানের মানুষ।
+মুক্তিযুদ্ধে সর্বশেষ শত্রুমুক্ত স্থান কোনটি? ~ মিরপুর, ঢাকা ~ সাভার, ঢাকা|জয়দেবপুর, গাজীপুর|টঙ্গী, গাজীপুর ~ "সর্বশেষ" খেয়াল করো। মিরপুর মুক্ত হয় সবার শেষে।
+'পাকিস্তান' নামটি প্রথম প্রস্তাব করেন কে? ~ চৌধুরী রহমত আলী ~ মোহাম্মদ আলী জিন্নাহ|শেরে বাংলা এ. কে. ফজলুল হক|আল্লামা ইকবাল ~ রহমত আলীর পুস্তিকা "Now or Never"-এ নামটা প্রথম আসে।
+শাহাদাত বরণের তারিখ অনুযায়ী বীরশ্রেষ্ঠদের সঠিক কালানুক্রম কোনটি? ~ মুন্সি আব্দুর রউফ → মোস্তফা কামাল → মতিউর রহমান ~ মোস্তফা কামাল → মুন্সি আব্দুর রউফ → মতিউর রহমান|নূর মোহাম্মদ শেখ → মুন্সি আব্দুর রউফ → রুহুল আমিন|মুন্সি আব্দুর রউফ → নূর মোহাম্মদ শেখ → মতিউর রহমান ~ ৮ এপ্রিল রউফ → ১৮ এপ্রিল মোস্তফা কামাল → ২০ আগস্ট মতিউর। ৮ → ১৮, দশ দিনের ব্যবধান।
+'The Liberation of Bangladesh' গ্রন্থের রচয়িতা কে? ~ সুখওয়ান্ত সিং ~ রফিকুল ইসলাম|কুলদীপ নায়ার|রশীদ করিম ~ ইংরেজি নামের বই, লেখক ভারতীয় জেনারেল সুখওয়ান্ত সিং।
+সমগ্র দেশে বাংলাদেশের নতুন পতাকা উত্তোলন করা হয় কবে? ~ ২৩ মার্চ, ১৯৭১ ~ ১০ মার্চ, ১৯৭১|১৯ মার্চ, ১৯৭১|২৬ মার্চ, ১৯৭১ ~ "সমগ্র দেশে" = ২৩ মার্চ। প্রথম উত্তোলন হয় ২ মার্চ, ঢাকা বিশ্ববিদ্যালয়ে।
+মুক্তিযুদ্ধভিত্তিক প্রথম উপন্যাস কোনটি? ~ রাইফেল রোটি আওরাত ~ আগুনের পরশমনি|নিষিদ্ধ লোবান|হাঙ্গর নদী গ্রেনেড ~ প্রথম = আনোয়ার পাশার "রাইফেল রোটি আওরাত"। নিষিদ্ধ লোবান = সৈয়দ শামসুল হক, হাঙ্গর নদী গ্রেনেড = সেলিনা হোসেন।
+`},
+
+{id:"w3ba",code:"W03·বাং",t:"W03 · বাংলা",d:`
+"বৃক্ষের প্রাপ্তি চোখের সামনে ছবি হয়ে ফুটে ওঠে।" বাক্যটিতে ব্যবহৃত 'ছবি' শব্দটি কোন ভাষা থেকে বাংলা ভাষায় এসেছে? ~ আরবি ~ ফারসি|তদ্ভব|হিন্দি ~ ছবি দেখতে খাঁটি বাংলা মনে হয়, কিন্তু উৎস আরবি। ট্র্যাপ: তদ্ভব।
+কোন সম্পর্কটি বিসদৃশ? (যশ, দেবতা, সাগর, অনিষ্ট) ~ সাগর : বারিদ ~ যশ : বিশ্রুতি|দেবতা : ত্রিদশ|অনিষ্ট : অপকার ~ বারিদ মানে মেঘ (বারি দেয় যে), সাগর নয়। বাকি তিন জোড়া সমার্থক।
+"বৃক্ষ যে কেবল বৃদ্ধির ইশারা তা নয়- প্রশান্তিরও ইঙ্গিত।" এই বাক্যের 'ইশারা' শব্দটি কোন ভাষার? ~ আরবি ~ ফারসি|তুর্কি|হিন্দি ~ ছবি, ইশারা, মুশকিল: এই সপ্তাহের তিনটা ভাষা-প্রশ্নের উত্তরই আরবি!
+কোন সম্পর্কটি বিসদৃশ? (উদ্দেশ্য, প্রবৃত্তি, নদী, রাস্তা) ~ নদী : কল্লোল ~ উদ্দেশ্য : লক্ষ্য|প্রবৃত্তি : অভিলাষ|রাস্তা : রাহা ~ কল্লোল = ঢেউ (ঊর্মি, বীচি, তরঙ্গ), নদী নয়। বারিদ-মেঘের মতো আরেকটা ফাঁদ।
+বৃক্ষ জীবনের গুরুভার বহন করে- ~ শান্ত ও সহিষ্ণুতায় ~ শান্ত ও স্থিতিশীলতায়|শান্ত ও সাধনায়|শান্ত ও ধীরতায় ~ গুরুভার "সহ্য" করে = সহিষ্ণুতা। সব অপশনে "শান্ত" আছে, দ্বিতীয় শব্দটাই আসল।
+'এ' ধ্বনির উচ্চারণে নিচের কোন নিয়মটি শুদ্ধ নয়? ~ বর্তমান কালের অনুজ্ঞাতে 'এ' সংবৃত হয় ~ পদের অন্তে 'এ' সংবৃত হয়|'ই/উ-কার' পরে থাকলে 'এ' সংবৃত হয়|আ-কারবিহীন যুক্তধ্বনি পরে থাকলে 'এ' সংবৃত হয় ~ সংবৃত = এ, বিবৃত = অ্যা। অনুজ্ঞায় "দেখ" উচ্চারণ "দ্যাখ", মানে বিবৃত। করে, বেলুন, দেহ = সংবৃত।
+"তপোবনপ্রেমিক রবীন্দ্রনাথ কেন যে তা করলেন না বোঝা মুশকিল।" এই বাক্যে 'মুশকিল' শব্দটি কোন ভাষার? ~ আরবি ~ ফারসি|তুর্কি|পর্তুগিজ ~ ছবি, ইশারা, মুশকিল = আরবির হ্যাটট্রিক।
+'পরিপূর্ণ' শব্দে 'পরি' উপসর্গটি কী অর্থে ব্যবহৃত হয়েছে? ~ বিশেষ ~ সম্যক|আতিশয্য|বিরুদ্ধ ~ পরিপূর্ণ = বিশেষভাবে পূর্ণ। শিট অনুযায়ী উত্তর "বিশেষ"; সম্যক অর্থের উদাহরণ হিসেবে পাশে লেখা "পরীক্ষা"।
+'সুন্দর' শব্দের প্রমিত উচ্চারণ কোনটি? ~ শুন্দর্ ~ শুন্দোর্|সুন্দর্|শোন্দর্ ~ স → শ হয়, কিন্তু শেষে ও-কার লাগে না। "শুন্দর্", সোজা।
+বৃদ্ধির পাশাপাশি বৃক্ষ আর কীসের বার্তা দেয়? ~ প্রশান্তির ~ নীরব সাধনার|সহিষ্ণুতার|আত্মবিসর্জনের ~ "বৃদ্ধির ইশারা, প্রশান্তিরও ইঙ্গিত": বৃদ্ধি আর প্রশান্তি জোড়ায় আসে।
+`},
+{id:"w3en",code:"W03·ENG",t:"W03 · English",d:`
+Which of the following sentences is correct? (apostrophe of "it") ~ It's is a contraction, in the style of can't for cannot and she's for she is. ~ Jones' yard is much bigger than smiths.|High school students scores have been gradually improving over the last several years.|The sun was so bright that it's rays blinded me. ~ It's = it is, its = possessive. "It's rays" is wrong because rays belong to the sun.
+Which of the following sentences is correct? (possessive) ~ That tall man, Raha's granddad, is this month's winner. ~ I'm sure my views on marriage are coloured by my parent's divorce.|"Do you like the curry?" "Yes, its great. I love it."|Its a bit cool in here, isn't it? I think I'll close the window. ~ A divorce needs two parents, so parents'. And "it is great" needs it's, not its.
+Which is the correct sentence? ~ Let you and him be witness. ~ Let he and you be witness.|Let you and he be witness.|Let him and you be witness. ~ After "let" use him, not he. Order 2-3-1 (you, him, me) is normal; 1-2-3 is for confessing guilt.
+Which of the following is correct? ~ "Where there is a will, there's a way," said the old man. ~ The old man said, "where there is a will, there's a way."|The old man said "Where there is a will, there's a way."|"Where there is a will, there's a way." the old man said. ~ Quote first? End it with a comma inside the quotes, not a full stop.
+The antonym of 'feeble' is– ~ robust ~ fragile|humble|addictive ~ Feeble = weak. Fragile is a synonym trap. Robust = strong.
+This is the girl _______ I believe is honest. ~ who ~ whom|whoever|whomever ~ Skip "I believe": "the girl ___ is honest" needs a subject, so who. Gap + verb = who.
+I am fatigued _____ wide travelling. ~ by ~ in|for|with ~ Fatigued BY something, like tired by.
+There is a classroom _____ windows were never opened. ~ whose ~ that|whom|which ~ The windows belong to the classroom = whose (যেটির).
+'Green room' is connected with– ~ theatre ~ agriculture|painting|environment ~ Not about plants! The green room is where actors wait before going on stage.
+Choose the incorrect spelling. ~ Equilibriam ~ Exhilaration|Excessive|Exasperate ~ Correct is Equilibrium, ending in -ium like aquarium.
+Select the sentence with correct punctuation. ~ It's raining; we cannot go outside. ~ Its raining, we cannot go outside.|Its raining; we cannot go outside.|It's raining, we cannot go outside. ~ Two full sentences joined without "and" need a semicolon. Plus it's = it is.
+I won't tolerate any encroachment _____ my own rights. ~ on ~ against|to|up to ~ Encroach ON = step onto someone else's ground.
+Choose the correct spelling. ~ Exhilaration ~ Existance|Endevour|Examplary ~ Ex-HIL-aration: a silent h, like climbing a hill. The others: Existence, Endeavour, Exemplary.
+It is upsetting that we ___ nor ___ to dissolve the disputed matter. ~ have neither the authority / the means ~ neither have the authority / the means|neither have the authorities / the mean|have neither the authorities / the mean ~ Neither ... nor must sit in matching places: have neither the authority nor the means.
+`},
+{id:"w3gk",code:"W03·GK",t:"W03 · সাধারণ জ্ঞান",d:`
+'তাকলামাকান' মরুভূমি কোথায় অবস্থিত? ~ চীন ~ ভারত|দক্ষিণ আফ্রিকা|সৌদি আরব ~ তাকলামাকান = চীন। মরুভূমি জোড়া: থর = ভারত-পাকিস্তান, গোবি = চীন-মঙ্গোলিয়া, কারাকুম = তুর্কমেনিস্তান।
+আফ্রিকার কোন দেশটি কখনো কোনো দেশের উপনিবেশ ছিল না? ~ লাইবেরিয়া ~ নাইজার|সিয়েরা লিওন|মাদাগাস্কার ~ লাইবেরিয়া = "লিবার্টি" (স্বাধীনতা)। নামেই স্বাধীন!
+সম্প্রতি মিয়ানমারের নতুন রাষ্ট্রপ্রধান হিসেবে দায়িত্ব গ্রহণ করেন- ~ মিন অং হ্লাইং ~ অং সান সু চি|থিয়েন সেইন|ইউ উইন মিন্ট ~ "সম্প্রতি" = মিন অং হ্লাইং। সু চি পুরোনো নাম, ফাঁদ।
+দক্ষিণ চীন সাগরে অবস্থিত বিরোধপূর্ণ দ্বীপ কোনটি? ~ প্যারাসেল ~ পেরেজিল|কুড়িল|শাখালিন ~ প্যারাসেল = চীন, ভিয়েতনাম, তাইওয়ান। পেরেজিল = স্পেন-মরক্কো, কুড়িল = রাশিয়া-জাপান।
+কোনটি দক্ষিণ আমেরিকা মহাদেশের স্থলবেষ্টিত দেশ? ~ প্যারাগুয়ে ~ ব্রাজিল|উরুগুয়ে|ভেনেজুয়েলা ~ "প্যারা" যায় না সাগরে। স্থলবেষ্টিতের চেনা উদাহরণ নেপাল, ভুটান, আফগানিস্তান।
+'থর মরুভূমি' কোন দুটি দেশের সীমান্তে অবস্থিত? ~ ভারত - পাকিস্তান ~ চীন - মঙ্গোলিয়া|মেক্সিকো - যুক্তরাষ্ট্র|দক্ষিণ সুদান - সুদান ~ চীন-মঙ্গোলিয়া হলো গোবির জোড়া, থরের নয়।
+'কারাকোরাম' পর্বতমালা কোন দেশে অবস্থিত? ~ পাকিস্তান ~ ইরান|আর্মেনিয়া|কাজাখস্তান ~ কারাকোরামেই K2 (গডউইন অস্টিন), ৮৬১১ মিটার।
+আটলান্টিক মহাসাগরের গভীরতম স্থান- ~ পুয়ের্তোরিকো ট্রেঞ্চ ~ মারিয়ানা ট্রেঞ্চ|ইউরেশিয়ান বেসিন|স্যান্ডউইচ ট্রেঞ্চ ~ মারিয়ানা = প্রশান্ত, ইউরেশিয়ান বেসিন = উত্তর মহাসাগর, স্যান্ডউইচ = দক্ষিণ মহাসাগর।
+পৃথিবীর বৃহত্তম স্বাদু পানির হ্রদ- ~ সুপিরিয়র হ্রদ ~ ভিক্টোরিয়া হ্রদ|বৈকাল হ্রদ|কাস্পিয়ান সাগর ~ "স্বাদু" খেয়াল করো! কাস্পিয়ান = লোনা পানির বৃহত্তম, ভিক্টোরিয়া = আফ্রিকার বৃহত্তম, বৈকাল = গভীরতম। সুপিরিয়র = USA-কানাডা।
+বিখ্যাত 'কারাকুম' মরুভূমি কোন দেশে অবস্থিত? ~ তুর্কমেনিস্তান ~ মঙ্গোলিয়া|চীন|আফগানিস্তান ~ কারাকোরাম = পাকিস্তান (পর্বত), কারাকুম = তুর্কমেনিস্তান (মরু)। "কুম" মানে বালি।
+'অলিভ পর্বত' কোন দেশে অবস্থিত? ~ ফিলিস্তিন ~ মিশর|ইরান|ইয়েমেন ~ জেরুজালেমের পাশে, Wailing Wall যেখানে।
+জাগ্রোস পর্বতমালা কোন দেশে অবস্থিত? ~ ইরান ~ পাকিস্তান|চীন|আফগানিস্তান ~ জাগ্রোস = ইরান, কারাকোরাম = পাকিস্তান।
+সিটওয়ে কোন দেশের সমুদ্রবন্দর? ~ মিয়ানমার ~ থাইল্যান্ড|মালয়েশিয়া|ইন্দোনেশিয়া ~ সিটওয়ে রাখাইনে, বাংলাদেশের কাছেই।
+আয়তনে যুক্তরাষ্ট্রের ক্ষুদ্রতম অঙ্গরাজ্য কোনটি? ~ রোড আইল্যান্ড ~ ফ্লোরিডা|লুইজিয়ানা|ওয়াইয়োমিং ~ বৃহত্তম আলাস্কা, ক্ষুদ্রতম রোড আইল্যান্ড। যুক্তরাষ্ট্রে ৫০টি অঙ্গরাজ্য।
+বিশ্বের প্রথম গণভোট অনুষ্ঠিত হয় কোন দেশে? ~ ফ্রান্স ~ সুইডেন|ফিনল্যান্ড|সুইজারল্যান্ড ~ বিপ্লবের দেশ ফ্রান্স, জনগণের ভোটও প্রথম সেখানে।
+ব্যাবিলনের শূন্য উদ্যান কোন সভ্যতার নিদর্শন? ~ ক্যালডীয় সভ্যতা ~ সুমেরীয় সভ্যতা|ব্যাবিলনীয় সভ্যতা|অ্যাসিরীয় সভ্যতা ~ ট্র্যাপ: নামে ব্যাবিলন কিন্তু উত্তর ক্যালডীয় (রাজা নেবুচাদনেজার)। সুমেরীয় = কিউনিফর্ম, চাকা; ব্যাবিলনীয় = সপ্তাহ ৭ দিন; অ্যাসিরীয় = যুদ্ধে লোহা।
+পারস্য উপসাগরের বৃহত্তম দ্বীপ কোনটি? ~ কেশম ~ খার্গ|আবু মুসা|হরমুজ ~ আবু মুসা = ইরান আর আরব আমিরাতের বিরোধপূর্ণ দ্বীপ। বৃহত্তম কেশম।
+পৃথিবীর উচ্চতম হ্রদ কোনটি? ~ টিটিকাকা হ্রদ ~ সুপিরিয়র হ্রদ|কাস্পিয়ান সাগর|ভিক্টোরিয়া হ্রদ ~ হ্রদের লাইন: উচ্চতম টিটিকাকা, গভীরতম বৈকাল, স্বাদু বৃহত্তম সুপিরিয়র।
+যুক্তরাষ্ট্রের প্রতিরক্ষা বিভাগের সদর দপ্তর কোন অঙ্গরাজ্যে অবস্থিত? ~ ভার্জিনিয়া ~ নেভাডা|ক্যালিফোর্নিয়া|ফ্লোরিডা ~ পেন্টাগন = ভার্জিনিয়া।
+`},
+
+{id:"w4ba",code:"W04·বাং",t:"W04 · বাংলা",d:`
+'মৃত্যুর মুখে উপনীত' -এর এক কথায় প্রকাশ কোনটি? ~ মৃতকল্প ~ মুমূর্ষু|মৃত্যুঞ্জয়|মরণাপন্ন ~ শিট অনুযায়ী উত্তর মৃতকল্প। মৃত্যুঞ্জয় = মৃত্যুকে জয় করেছে যে, একদম উল্টো।
+ণত্ব বিধি অনুসারে কোন বানানটি শুদ্ধ? ~ শিহরন ~ মৃগণাভি|কৃষাণ|দরুণ ~ দেশি, তদ্ভব আর বিদেশি শব্দে ণ হয় না, ন হয়। ঋ, র, ষ-এর পরে ণ হয়।
+নিচের কোন বানানটি নির্ভুল নয়? (স্বচ্ছল, নিরিখ, পরিপক্ব, রানি) ~ স্বচ্ছল ~ নিরিখ|পরিপক্ব|রানি ~ সঠিক বানান সচ্ছল, ব-ফলা নেই। "স্বচ্ছ" থেকে আসেনি।
+পৃথক ভাবাপন্ন দুই বা তার বেশি বাক্যের সংযোগ বোঝাতে কোন বিরামচিহ্নটি প্রয়োগ করা হয়? ~ ড্যাশ ~ হাইফেন|কোলন|কমা ~ ড্যাশ = বাক্যের সংযোগ, হাইফেন = পদের সংযোগ (মা-বাবা)। বড় দাগ বড় জিনিস জোড়ে।
+"এ সকল দরকারি তথ্য অবগত হইবার ফুরসতই মেলে না।" -বাক্যটিতে ব্যবহৃত 'ফুরসত' শব্দটি কোন ভাষা থেকে আগত? ~ আরবি ~ ফারসি|তুর্কি|হিন্দি ~ ছবি, ইশারা, মুশকিল, এবার ফুরসত: আরবির লম্বা লাইন!
+শুদ্ধ বানানগুচ্ছ কোনটি? ~ দুর্ভাবনা, মিথস্ক্রিয়া, ব্যভিচার ~ দূরাকাঙ্খা, বাল্মীকী, পল্বল|ত্রিভুজ, প্রনয়ন, বিমর্ষ|শিহরণ, মরুদ্যান, অঞ্জলি ~ ভুলগুলো: দুরাকাঙ্ক্ষা, বাল্মীকি, প্রণয়ন, শিহরন। মাত্র একটা ভুলেই পুরো গুচ্ছ বাদ।
+নিচের কোন বানানটি নির্ভুল নয়? (কাহিনি, যদ্যপি, ঠাণ্ডা, মনঃপূত) ~ ঠাণ্ডা ~ কাহিনি|যদ্যপি|মনঃপূত ~ ঠান্ডা হিন্দি থেকে আসা, বিদেশি শব্দে ণ নয়, ন।
+নিচের কোন বানানটি শুদ্ধ? ~ দুরদৃষ্ট ~ দুরাবস্থা|নিরোগ|অধ্যায়ন ~ সঠিক: দুরবস্থা, নীরোগ, অধ্যয়ন। নীরোগ, নীরক্ত, নীরব: সব দীর্ঘ ঈ।
+নিচের যে শব্দগুচ্ছ প্রমিত বানানের দৃষ্টান্ত– ~ নির্নিমেষ, অপরাহ্ণ, মুমূর্ষু ~ সমীচিন, উচিত, আকাঙ্খা|সমীক্ষন, বিষণ্ন, বাল্মীকি|পরিষ্কার, বিভীষিকা, পুনঃপৌনিক ~ হ+ণ = হ্ণ (অপরাহ্ণ), হ+ন = হ্ন (চিহ্ন)। আর পুনঃপৌনিক নয়, পৌনঃপুনিক।
+বাক্যে কোলন (:) চিহ্নের ব্যবহার সম্পর্কে সত্য নয়- ~ নাটকের সংলাপের পরে ও চরিত্রের আগে বসে ~ অপূর্ণ বাক্যের পর অন্য বাক্যের অবতারণায় বসে|বিশদ মন্তব্যের আগে বসে|আবেদনপত্রের ভুক্তি ও উপভুক্তির পরে বসে ~ নাটকে কোলন বসে চরিত্রের নামের পরে, সংলাপের আগে (রাজু: ...)। উল্টো করে দেওয়াটাই ফাঁদ। কোলন (:) যতিচিহ্ন, বিসর্গ (ঃ) বর্ণ।
+`},
+{id:"w4en",code:"W04·ENG",t:"W04 · English",d:`
+ANARCHY : GOVERNMENT :: _____ ~ PENURY : WEALTH ~ CHAOS : DISORDER|MONARCHY : REPUBLIC|VERBOSITY : WORDS ~ Anarchy = absence of government. Penury = absence of wealth. Chaos and disorder are synonyms, not "absence of".
+His salary is _____ to support his family comfortably. ~ sufficient ~ more sufficient than|as sufficient as|sufficient enough ~ Sufficient already means enough, so "sufficient enough" is double.
+Thank you for suggesting me these two places. Now, tell me which one is _____ of the two. ~ the farther ~ farther|the further|the furthest ~ "Of the two" takes "the" + comparative. Farther = distance (far), further = more/additional.
+The synonym of the word 'Germinate' is – ~ Sprout ~ Decay|Produce|Breed ~ A seed germinates = it sprouts. Decay is the opposite.
+Flow : River :: Stagnant : _____ ~ Pool ~ Ocean|Stream|Waterfall ~ A river flows; a pool's water stands still (stagnant).
+The witness refused to _____ any information from the police investigation. ~ hold back ~ hold up|hold on|hold over ~ Hold back = keep information secret (গোপন রাখা).
+"Tarin is the most athletic of all the girls." Make it positive. ~ No other girl is as athletic as Tarin. ~ No other girls is as athletic as Tarin.|No other girls are as athletic as Tarin.|Very few girls are as athletic as Tarin. ~ Superlative with "of all" → "No other + singular noun + is as ... as". "Very few" is for "one of the most".
+Choose the correct spelling. (G-words) ~ Grievance ~ Guerilla|Giraffee|Gymnasiam ~ I before E: griEVance. The others: Guerrilla, Giraffe, Gymnasium.
+The phrase 'Hold good' means– ~ to remain valid ~ to wait patiently|to grip tightly|to celebrate success ~ A rule that holds good still applies.
+Certainly if the job were offered to me I'd grasp _____ the chance. ~ at ~ in|for|of ~ Grasp at = reach eagerly for (কোনো কিছু ধরতে পারা).
+The opposite word of 'Haunt' is– ~ Repel ~ Permeate|Include|Attract ~ Haunt = keep coming back to. Repel = push away.
+Choose the correct sentence. (two girls) ~ Who is the better of the two girls? ~ Who is better of the two girls?|Who is the best of the two girls?|Who is the best between the two girls? ~ Two people = comparative (better), and "of the two" needs "the".
+Choose the correct spelling. (double letters) ~ Guerrilla ~ Gramatical|Huricane|Hankerchief ~ Guerrilla: double r AND double l. The others: Grammatical, Hurricane, Handkerchief (silent d).
+The idiom 'gift of the gab' means– ~ Eloquence ~ Intelligence|Diligence|Independence ~ Gab = chatter. A gift for talking = eloquence.
+What is the antonym of the word 'Sweltering'? ~ Wintry ~ Scorching|Oppressive|Stifling ~ Sweltering = very hot (গরম). Scorching, oppressive, stifling are all hot-weather synonyms.
+`},
+{id:"w4gk",code:"W04·GK",t:"W04 · সাধারণ জ্ঞান",d:`
+নিচের কোনটি জাতিসংঘের অঙ্গসংগঠন? ~ UNTC ~ UNEP|UNESCO|UNRWA ~ UNTC = অছি পরিষদ, মূল ৬ অঙ্গের একটি। ১৯৯৪ সালে পালাউ স্বাধীন হওয়ার পর থেকে কাজ বন্ধ।
+গ্রিন স্কয়ার কোন দেশে অবস্থিত? ~ লিবিয়া ~ সিরিয়া|লেবানন|ইরাক ~ ত্রিপোলির গ্রিন স্কয়ার, গাদ্দাফি বিরোধী আন্দোলনের জায়গা।
+'UNFPA' -এর পূর্ণরূপ কী? ~ United Nations Population Fund ~ United Nations Food and Population Agency|United Nations Family Planning Association|United Nations Fund for Population Activities ~ ট্র্যাপ! Fund for Population Activities ছিল পুরোনো নাম, সেখান থেকেই FPA অক্ষরগুলো। বর্তমান পূর্ণরূপ: United Nations Population Fund।
+প্রথম বিশ্বযুদ্ধকালীন ব্রিটিশ প্রধানমন্ত্রী ছিলেন কে? ~ হেনরি আসকুইথ ~ জর্জ ক্লেমেন শো|উড্রো উইলসন|ক্লিমেন্ট এটলি ~ ১ম বিশ্বযুদ্ধ (১৯১৪-১৯১৮) = আসকুইথ, ২য় = চার্চিল। উইলসন আমেরিকার, ক্লেমেন শো ফ্রান্সের।
+IPCC -এর পূর্ণরূপ কোনটি? ~ Intergovernmental Panel on Climate Change ~ International Panel on Climate Control|Intergovernmental Program for Climate Conservation|International Policy on Climate Change ~ I = Intergovernmental, P = Panel, CC = Climate Change। Control নয়!
+জাতিসংঘ ঘোষিত 'টেকসই উন্নয়নের জন্য বিজ্ঞানের আন্তর্জাতিক দশক' কোনটি? ~ ২০২৪-২০৩৩ ~ ২০২৫-২০৩৪|২০২২-২০৩২|২০২৬-২০৩৫ ~ দুই দশক জোড়ায়: বিজ্ঞান = ২০২৪-২০৩৩, টেকসই পরিবহণ = ২০২৬-২০৩৫।
+'UNHCR' -এর পূর্ণরূপ কোনটি? ~ United Nations High Commissioner for Refugees ~ United Nation High Commissioner for Refugees|United Nations High Commissioner for Refugee|United Nations High Commission for Refugees ~ তিন জায়গায় s/er খেয়াল করো: NationS, CommissionER, RefugeeS।
+জাতিসংঘে নিযুক্ত বাংলাদেশের বর্তমান স্থায়ী নারী প্রতিনিধি কে? ~ আইরিন খান ~ ইসমাত জাহান|রাবাব ফাতিমা|সাইদা মুনা তাসনিম ~ "বর্তমান" খেয়াল করো। ইসমাত জাহান ছিলেন প্রথম নারী স্থায়ী প্রতিনিধি।
+জাতিসংঘের কোন সংস্থা আবহাওয়া নিয়ে কাজ করে? ~ WMO ~ IPCC|UNEP|WIPO ~ WMO = World Meteorological Organization। Meteorology = আবহাওয়া বিজ্ঞান।
+বর্তমানে ইউনেস্কোর সাধারণ পরিষদের সভাপতি কে? ~ খন্দকার এম. তালহা ~ আনোয়ারুল করিম চৌধুরী|এস. এ. করিম|সালাউদ্দিন নোমান চৌধুরী ~ ইউনেস্কো = তালহা। সব অপশনই বাংলাদেশি, নামটাই মনে রাখো।
+নিচের কোনটি জাতিসংঘের নিরাপত্তা পরিষদের অস্থায়ী এশীয় সদস্য? ~ বাহরাইন ~ ইন্দোনেশিয়া|মালয়েশিয়া|ব্রুনেই ~ স্থায়ী ৫ (ভেটো): USA, UK, France, Russia, China। অস্থায়ী ১০ (২ বছর মেয়াদ); এশিয়া থেকে পাকিস্তান ও বাহরাইন।
+আন্তর্জাতিক বিচার আদালতের সভাপতির মেয়াদ কত বছর? ~ ৩ বছর ~ ২ বছর|৬ বছর|৯ বছর ~ বিচারক ৯ বছর, সভাপতি ৩ বছর। ৩ × ৩ = ৯। আদালত দ্য হেগ, নেদারল্যান্ডস।
+জিব্রাল্টার নিয়ে কোন দুটি দেশের মধ্যে বিরোধ রয়েছে? ~ যুক্তরাজ্য ও স্পেন ~ রাশিয়া ও জাপান|গ্রিস ও তুর্কিয়ে|স্পেন ও পর্তুগাল ~ রাশিয়া-জাপান = কুড়িল/শাখালিন, গ্রিস-তুর্কিয়ে = সাইপ্রাস।
+জাতিসংঘ ঘোষিত 'টেকসই পরিবহণ দশক' কোনটি? ~ ২০২৬-২০৩৫ ~ ২০২৫-২০৩৪|২০২৪-২০৩৩|২০২৭-২০৩৬ ~ ২০২৪-২০৩৩ হলো বিজ্ঞানের দশক, ফাঁদ। পরিবহণ = ২০২৬-২০৩৫।
+UNESCO -এর সদর দপ্তর কোথায় অবস্থিত? ~ প্যারিস ~ লন্ডন|জেনেভা|নিউইয়র্ক ~ Educational, Scientific and Cultural: শিল্প-সংস্কৃতির শহর প্যারিস।
+Geneva Convention –এর সাথে সম্পর্কিত- ~ যুদ্ধ পরিচালনা ~ নারীর অধিকার|অস্ত্র পাচার|আন্তর্জাতিক বাণিজ্য ~ জেনেভা কনভেনশন = যুদ্ধের নিয়ম, যুদ্ধবন্দির সাথে আচরণ।
+আসাপিলা কোন দুটি দেশের বিরোধপূর্ণ অঞ্চল? ~ চীন ও ভারত ~ ভারত ও নেপাল|ভুটান ও চীন|নেপাল ও চীন ~ আসাপিলা অরুণাচলে, তাই চীন-ভারত।
+'UNICEF' -এর পূর্ণরূপ কী? ~ United Nations International Children's Emergency Fund ~ United Nations International Cultural Educational Fund|United Nations International Children's Economic Fund|United Nations International Child Education Fund ~ C = Children's, E = Emergency। Economic বা Education নয়।
+কোন রাষ্ট্রটি বিরোধপূর্ণ দক্ষিণ চীন সাগরের জলসীমার দাবিদার নয়? ~ কম্বোডিয়া ~ মালয়েশিয়া|ফিলিপাইন|ভিয়েতনাম ~ মালয়েশিয়া, ফিলিপাইন, ভিয়েতনামের উপকূল সাগর ঘেঁষে। কম্বোডিয়া দাবিদার নয়।
+সিয়াচেন হিমবাহ নিয়ে কোন দুইটি দেশের মধ্যে বিরোধ রয়েছে? ~ ভারত ও পাকিস্তান ~ ভারত ও চীন|নেপাল ও চীন|পাকিস্তান ও চীন ~ সিয়াচেন = পৃথিবীর উচ্চতম যুদ্ধক্ষেত্র। আসাপিলা চীন-ভারত, সিয়াচেন ভারত-পাকিস্তান।
+`},
+
+{id:"w5ba",code:"W05·বাং",t:"W05 · বাংলা",d:`
+নিচের কোনটি 'বৃক্ষ' শব্দের সমার্থক শব্দ? ~ দ্রুম ~ ক্ষণপ্রভা|মধুপ|বিটপ ~ ক্ষণপ্রভা = বিদ্যুৎ (ক্ষণিকের প্রভা), মধুপ = মৌমাছি (মধু পান করে), বিটপ = পাতা।
+নিচের কোনটি 'সমীর' শব্দের সমার্থক শব্দ? ~ প্রভঞ্জন ~ পাবক|কুমুদ|সরিৎ ~ সমীর = বায়ু = প্রভঞ্জন। পাবক = আগুন, কুমুদ = পদ্ম, সরিৎ = নদী।
+'ঔজ্জ্বল্য' জ্ঞাপক দ্বিরুক্তি শব্দ- ~ ঝিকিমিকি ~ ঝি ঝি|ঠা ঠা|জ্বলজ্বল ~ তারা ঝিকিমিকি করে = উজ্জ্বলতা। ট্র্যাপ: জ্বলজ্বলে "জ্বল" দেখে লোভ লাগে, কিন্তু শিটের উত্তর ঝিকিমিকি।
+নিচের কোনটি শুদ্ধ? ~ বহ্নি + উৎসব = বহ্ন্যুৎসব ~ পুষ্প + অঞ্জলি = পুষ্পঞ্জলি|মহা + ঈশ্বর = মহীশ্বর|সৎ + চিন্তা = সুচিন্তা ~ বাকিগুলোর সঠিক রূপ: পুষ্পাঞ্জলি, মহেশ্বর, সচ্চিন্তা। ই + উ = যু (বহ্ন্যুৎসব, অত্যুক্তি)।
+কোনটি 'আদ্যাক্ষর' শব্দের সন্ধিবিচ্ছেদ? ~ আদ্য + অক্ষর ~ আদি + অক্ষর|আদ্যা + অক্ষর|অদ্য + অক্ষর ~ আদ্য + অক্ষর = আদ্যাক্ষর (অ + অ = আ)। আদি + অক্ষর হলে হতো "আদ্যক্ষর"।
+নিচের কোন শব্দটি 'ঋতু বর্ণন' কবিতায় উল্লেখ নেই? ~ দখিনা ~ সুমাধব|কৈলাস|খঞ্জন ~ সুমাধব, কৈলাস, খঞ্জন তিনটাই কবিতায় আছে; দখিনা নেই।
+"সাহিত্য ছেলের হাতের খেলনাও নয়, গুরুর হাতের বেতও নয়।" - কোন ধরনের বাক্য? ~ যৌগিক ~ জটিল|মিশ্র|সরল ~ দুটো স্বাধীন বাক্যাংশ "নয়... নয়" দিয়ে জোড়া, কেউ কারও ওপর নির্ভর করে না = যৌগিক।
+'সাহিত্যে খেলা' প্রবন্ধ অনুসারে, শিক্ষকরা স্বীকার করতে প্রস্তুত নন- ~ সাহিত্য রচনা আত্মার লীলা ~ সাহিত্যের উদ্দেশ্য আনন্দ দান করা|সাহিত্য রচিত হয় মনোরঞ্জন করতে|শিক্ষা ও সাহিত্যের ধর্ম-কর্ম এক নয় ~ শিক্ষকরা সাহিত্যকে শিক্ষার হাতিয়ার ভাবেন, তাই "লীলা" বা খেলা মানতে রাজি নন।
+"পুষ্প তুল্য তাম্বুল অধিক সুখ হয়"- এখানে কোন ঋতুর কথা বলা হয়েছে? ~ হেমন্ত ~ বসন্ত|শরৎ|শীত ~ ফুলের কথা দেখে বসন্ত ভাবলে ভুল। শিট অনুযায়ী উত্তর হেমন্ত।
+`},
+{id:"w5en",code:"W05·ENG",t:"W05 · English",d:`
+It is incumbent _____ us all to speak out when we see injustice. ~ on ~ to|for|of ~ Incumbent on = it's your duty (দায়িত্ব). The duty sits ON you.
+Find the correctly spelt word. ~ Jewelry ~ Jewelery|Jewellary|Jewellry ~ Jewel + ry = Jewelry. No extra e, no -ary.
+A long speech expressing the thoughts of a character is a _____. ~ soliloquy ~ prose|narrative poem|suspense ~ Solo = alone. A soliloquy is a character thinking aloud, alone. A narrative poem tells a story.
+Nazmul _____ the painter _____ his house every year. ~ had, paint ~ made, painting|got, to paint|got, painted ~ Causative: have + doer + base verb (had the painter paint). Got takes "to": got the painter to paint.
+A long speech by one actor in a play or movie is called – ~ monologue ~ dialogue|prologue|epilogue ~ Mono = one. Dialogue = two or more, prologue = before, epilogue = after.
+The antonym of 'Incessant' is- ~ Sporadic ~ Constant|External|Intricate ~ Incessant = non-stop (অবিরাম). Sporadic = now and then. Constant is a synonym trap.
+Which of the following sentences contains a paradox? ~ The only constant in life is change. ~ The sun rises in the east and sets in the west.|Time waits for no man.|The raindrops kissed the earth. ~ Constant vs change: it contradicts itself but is true. That's a paradox. The sun one is a fact, the rain one is personification.
+The antonym of 'Infringe' is- ~ comply ~ contravene|diminish|manipulate ~ Infringe = break a rule (লঙ্ঘন করা). Comply = obey (মেনে চলা). Contravene is a synonym trap.
+Jerin is not normal because she _____ the criminal _____ her mind with negativity. ~ let, affect ~ let, to affect|let, effect|get, affect ~ Let + doer + base verb. Affect is the verb, effect is usually a noun.
+His long experience at the United Nations makes him indispensable _____ the talks. ~ to ~ for|in|of ~ Indispensable TO something = essential for it (অপরিহার্য).
+The team got him _____ for his poor performance in the field. ~ sacked ~ sack|to sack|sacking ~ Get + person + V3 = passive causative. He was sacked, so got him sacked.
+It costs about 65 dollars to have a tooth _____. ~ filled ~ to fill|filling|to be filled ~ Have + thing + V3: the tooth gets filled by a dentist.
+Choose the correct spelling. (in-/ir- words) ~ Indispensable ~ Irrelavant|Inquisative|Irresistable ~ The others: Irrelevant, Inquisitive, Irresistible. Dispensable keeps "-able".
+`},
+{id:"w5gk",code:"W05·GK",t:"W05 · সাধারণ জ্ঞান",d:`
+২০২৬-২৭ অর্থবছরে জুলাই যোদ্ধাদের করমুক্ত আয়সীমা কত? ~ ৫,৫০,০০০ টাকা ~ ৫,২৫,০০০ টাকা|৪,২৫,০০০ টাকা|৪,৫০,০০০ টাকা ~ সিঁড়ি: সাধারণ ৪ লাখ → নারী ৪.৫০ লাখ → তৃতীয় লিঙ্গ ও প্রতিবন্ধী ৫.২৫ লাখ → জুলাই যোদ্ধা ৫.৫০ লাখ (মুক্তিযোদ্ধাদের সমান)।
+২০২৬-২৭ অর্থবছরে তৃতীয় লিঙ্গ ও প্রতিবন্ধী শ্রেণির করমুক্ত আয়সীমা কত? ~ ৫,২৫,০০০ টাকা ~ ৫,০০,০০০ টাকা|৪,২৫,০০০ টাকা|৪,৫০,০০০ টাকা ~ সিঁড়ির তৃতীয় ধাপ: ৪ → ৪.৫০ → ৫.২৫ → ৫.৫০ লাখ।
+২০২৬-২৭ অর্থবছরে সাধারণ করদাতাদের করমুক্ত আয়সীমা- ~ ৪,০০,০০০ টাকা ~ ৩,৫০,০০০ টাকা|৪,৫০,০০০ টাকা|৪,২৫,০০০ টাকা ~ সিঁড়ির প্রথম ধাপ, পুরো ৪ লাখ। ৪.৫০ লাখ নারীদের।
+২০২৬-২৭ অর্থবছরে নারীদের করমুক্ত আয়সীমা কত? ~ ৪,৫০,০০০ টাকা ~ ৩,৭৫,০০০ টাকা|৩,৫০,০০০ টাকা|৪,২৫,০০০ টাকা ~ সাধারণের চেয়ে ৫০ হাজার বেশি: ৪ লাখ + ৫০ হাজার = ৪.৫০ লাখ।
+বাংলাদেশে দুর্নীতি রোধে কাজ করে নিম্নের কোন সংস্থা? ~ TIB ~ BELA|CPD|BLAST ~ TIB = Transparency International Bangladesh। Transparency = স্বচ্ছতা।
+বাংলাদেশে প্রথম ইভিএম ব্যবহার করা হয় কোথায়? ~ অফিসার্স ক্লাবের নির্বাচনে ~ ঢাকা ক্লাবের নির্বাচনে|ঢাকা উত্তর সিটি কর্পোরেশন নির্বাচনে|রাজশাহী সিটি কর্পোরেশন নির্বাচনে ~ ২০০৭ সালে, ঢাকা অফিসার্স ক্লাব। EVM = Electronic Voting Machine।
+জিয়াউর রহমান কোন যুদ্ধে 'হিলাল-ই-জুরাত' পদক লাভ করেন? ~ দ্বিতীয় পাক-ভারত যুদ্ধ ~ প্রথম পাক-ভারত যুদ্ধ|ইরান-ইরাক যুদ্ধ|প্রথম উপসাগরীয় যুদ্ধ ~ ১৯৬৫ সালের দ্বিতীয় পাক-ভারত যুদ্ধ।
+নিচের কোন সংশোধনীর জনমত যাচাইয়ে গণভোটের আয়োজন করা হয়েছিল? ~ দ্বাদশ সংশোধনী ~ চতুর্থ সংশোধনী|পঞ্চম সংশোধনী|অষ্টম সংশোধনী ~ ১৯৯১ সালের দ্বাদশ সংশোধনী: রাষ্ট্রপতি শাসিত থেকে সংসদীয় সরকারে ফেরা।
+কোন বিশ্ববিদ্যালয়ে একটি হলের নবনির্মিত ভবনের নাম 'জুলাই শহিদ স্মৃতি ভবন' নামকরণ করা হয়েছে? ~ ঢাকা বিশ্ববিদ্যালয় ~ জাহাঙ্গীরনগর বিশ্ববিদ্যালয়|রাজশাহী বিশ্ববিদ্যালয়|চট্টগ্রাম বিশ্ববিদ্যালয় ~ জুলাইয়ের কেন্দ্র ঢাকা, তাই ঢাকা বিশ্ববিদ্যালয়।
+CPD- এর পূর্ণরূপ কী? ~ Centre for Policy Dialogue ~ Centre for Public Development|Centre for Policy Development|Central Public Dialogue ~ CPD একটি থিংক ট্যাংক, ১৯৯৩ সালে প্রতিষ্ঠিত। থিংক ট্যাংক কথা বলে = Dialogue।
+'রিমেম্বারিং আওয়ার হিরোজ' কর্মসূচিটি কবে পালিত হয়? ~ ১ আগস্ট, ২০২৪ ~ ৩০ জুলাই, ২০২৪|৩৬ জুলাই, ২০২৪|২ আগস্ট, ২০২৪ ~ ট্র্যাপ: "৩৬ জুলাই" মানে ৫ আগস্ট। Remembering our heroes = ১ আগস্ট।
+রাষ্ট্রপতির অভিশংসন সম্পর্কে উল্লেখ আছে সংবিধানের যে অনুচ্ছেদে- ~ ৫২ ~ ৪৮|৫০|৫৪ ~ ৪৮ = রাষ্ট্রপতি পদ ও যোগ্যতা, ৫০ = মেয়াদ, ৫২ = অভিশংসন, ৫৪ = অনুপস্থিতিতে স্পিকার। জোড় সংখ্যার সিঁড়ি!
+বহুদলের অংশগ্রহণের ভিত্তিতে কখন বাংলাদেশের দ্বিতীয় জাতীয় সংসদ নির্বাচন অনুষ্ঠিত হয়? ~ ১৯৭৯ ~ ১৯৭৩|১৯৭৬|১৯৯১ ~ প্রথম নির্বাচন ১৯৭৩ (৭ মার্চ), দ্বিতীয় ১৯৭৯, পঞ্চম ১৯৯১।
+সংবিধানের কোন অনুচ্ছেদে 'গণতন্ত্র ও মৌলিক মানবাধিকার'- এর নিশ্চয়তা দেওয়া হয়েছে? ~ ১১ নং অনুচ্ছেদে ~ ১৩ নং অনুচ্ছেদে|৩৯ নং অনুচ্ছেদে|১৯ নং অনুচ্ছেদে ~ ১৩ = মালিকানার নীতি, ৩৯ = চিন্তা ও বাকস্বাধীনতা। গণতন্ত্র = ১১।
+সিটি কর্পোরেশনের মেয়রকে শপথ পাঠ করান কে? ~ প্রধানমন্ত্রী ~ স্পিকার|রাষ্ট্রপতি|নির্বাচন কমিশনার ~ নগরের মেয়র শপথ নেন সরকারপ্রধান প্রধানমন্ত্রীর কাছে।
+বাংলাদেশের জাতীয় সংসদের প্রথম স্পিকার কে ছিলেন? ~ মোহাম্মদ উল্লাহ ~ শাহ আবদুল হামিদ|হুমায়ুন রশিদ চৌধুরী|মোহাম্মদ আবদুল হামিদ ~ ট্র্যাপ! শাহ আবদুল হামিদ ছিলেন গণপরিষদের প্রথম স্পিকার। জাতীয় সংসদের প্রথম = মোহাম্মদ উল্লাহ।
+বাংলাদেশ সংবিধানের ষোড়শ সংশোধনী অনুযায়ী সুপ্রিম কোর্টের বিচারক অপসারণ করার ক্ষমতা কার হাতে ন্যস্ত? ~ জাতীয় সংসদ ~ রাষ্ট্রপতি|সুপ্রিম জুডিশিয়াল কাউন্সিল|প্রধান বিচারপতি ~ ষোড়শ সংশোধনী (২০১৪) ক্ষমতা দেয় সংসদকে। ষোলো-সংসদ, দুটোই "স"।
+বাংলাদেশ জুলাই গণ অভ্যুত্থানকে স্বীকৃতি দিয়েছে যে আন্তর্জাতিক সংস্থা- ~ UN ~ ICJ|UNESCO|UNHCR ~ ICJ = International Court of Justice, আদালত মাত্র। স্বীকৃতি দিয়েছে জাতিসংঘ।
+সংবিধানের চতুর্থ সংশোধনীর মাধ্যমে গৃহীত সিদ্ধান্ত নয় কোনটি? ~ জরুরি অবস্থার বিধান জারি ~ বাকশাল প্রবর্তন|উপ-রাষ্ট্রপতির পদ সৃষ্টি|রাষ্ট্রপতি শাসিত সরকার ব্যবস্থা চালু ~ জরুরি অবস্থা এসেছিল দ্বিতীয় সংশোধনীতে (১৯৭৩)। চতুর্থ = বাকশাল, রাষ্ট্রপতি শাসন।
+`},
+
+];
+
+/* ======================= PARSE ======================= */
+const FACTS = [];
+CH.forEach(c=>{
+  c.ids=[];
+  c.d.trim().split("\n").forEach((ln,i)=>{
+    const p=ln.split("~").map(s=>s.trim());
+    if(p.length<3) return;
+    const f={id:c.id+"_"+i,ch:c.id,q:p[0],a:p[1],w:p[2].split("|").map(s=>s.trim()),h:p[3]||""};
+    FACTS.push(f); c.ids.push(f.id);
+  });
+});
+const BYID=Object.fromEntries(FACTS.map(f=>[f.id,f]));
+
+/* ======================= STATE ======================= */
+const KEY="brain-install-udvash-weekly01-v1";
+let S={xp:0,box:{},seen:{},due:{},at:{},best:0,days:[],sound:true};
+try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
+S.at=S.at||{};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}queueSync();}
+/* ---- cross-device sync ----
+   On claude.ai: the viewer's private artifact store (no setup).
+   On a self-hosted site: Google sign-in + Firestore through SYNC_MODULE, if set. */
+const SYNC_MODULE="/shared/sync.js";
+let BACK=null,SYNC="local",SYNC_MSG="",USER=null,FB=null,UNWATCH=null,syncT=null,writing=Promise.resolve(),lastSent="";
+function merge(a,b){
+  const aw=a.wiped||0,bw=b.wiped||0;
+  if(aw!==bw){ /* a reset happened on one device: drop the other side's history from before it */
+    const w=Math.max(aw,bw),old=aw<bw?a:b,keep={xp:0,best:0,days:[],seen:{},box:{},due:{},at:{}};
+    Object.keys(old.at||{}).forEach(id=>{if(old.at[id]>w){keep.at[id]=old.at[id];keep.seen[id]=1;if(id in (old.box||{}))keep.box[id]=old.box[id];if(id in (old.due||{}))keep.due[id]=old.due[id];}});
+    keep.wiped=w;keep.sound=old.sound;
+    if(aw<bw)a=keep;else b=keep;
+  }
+  const o={wiped:Math.max(aw,bw)||undefined,xp:Math.max(a.xp||0,b.xp||0),best:Math.max(a.best||0,b.best||0),sound:a.sound,
+    days:[...new Set([...(a.days||[]),...(b.days||[])])].sort().slice(-60),
+    seen:Object.assign({},b.seen,a.seen),box:{},due:{},at:{}};
+  const ids=new Set([...Object.keys(a.box||{}),...Object.keys(b.box||{}),...Object.keys(a.at||{}),...Object.keys(b.at||{})]);
+  ids.forEach(id=>{const src=((b.at||{})[id]||0)>((a.at||{})[id]||0)?b:a;
+    if(src.box&&id in src.box)o.box[id]=src.box[id]; if(src.due&&id in src.due)o.due[id]=src.due[id]; if(src.at&&id in src.at)o.at[id]=src.at[id];});
+  return o;
+}
+function queueSync(){ if(!BACK) return; clearTimeout(syncT); syncT=setTimeout(pushSync,1500); }
+function pushSync(){
+  if(!BACK) return; const body=JSON.stringify(S); if(body===lastSent) return; lastSent=body;
+  const b=BACK;
+  writing=writing.then(()=>b.set(body)).then(()=>{if(BACK===b)setSync("synced");},e=>{if(BACK===b)setSync("error",FB?FB.explain(e):"");});
+}
+function setSync(st,msg){SYNC=st;SYNC_MSG=msg||"";const el=document.getElementById("syncwrap");if(el){el.innerHTML=syncChip();bindSync();}}
+function syncChip(){
+  if(SYNC==="signin") return `<button class="chip chipbtn" id="signin">Sign in with Google to sync</button>`;
+  if(SYNC==="synced"&&USER) return `<span class="chip">Synced as <b>${esc(USER.name||USER.email||"you")}</b></span><button class="chip chiplink" id="signout">Sign out</button>`;
+  const t=SYNC==="synced"?"Synced to your account":SYNC==="error"?"Sync paused, saved on this device":SYNC==="connecting"?"Connecting…":"Saved on this device only";
+  return `<span class="chip">${t}</span>`+(SYNC_MSG?`<span class="chip">${esc(SYNC_MSG)}</span>`:"");
+}
+function bindSync(){
+  const si=document.getElementById("signin"),so=document.getElementById("signout");
+  if(si) si.onclick=async()=>{si.disabled=true;si.textContent="Opening Google…";try{await FB.signIn();}catch(e){setSync("signin",FB.explain(e));}finally{if(si.isConnected){si.disabled=false;si.textContent="Sign in with Google to sync";}}};
+  if(so) so.onclick=()=>FB.signOutUser();
+}
+async function attach(api){
+  const remote=await api.get();
+  if(remote){try{S=merge(S,JSON.parse(remote));S.at=S.at||{};try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}catch(e){}}
+  lastSent="";BACK=api;setSync("synced");pushSync();
+  UNWATCH=api.watch(str=>{
+    let r;try{r=JSON.parse(str);}catch(e){return;}
+    const m=merge(S,r),js=JSON.stringify(m); if(js===JSON.stringify(S)) return;
+    S=m;S.at=S.at||{};lastSent=js;try{localStorage.setItem(KEY,js);}catch(e){}
+    if(!run) home();
+  },e=>{BACK=null;setSync("error",FB?FB.explain(e):"");});
+  if(!run) home();
+}
+async function initSync(){
+  try{
+    if(window.claude&&window.claude.use){
+      setSync("connecting");
+      const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+      const uid=db&&user?await user.id():null;
+      if(!uid){setSync("local");return;}
+      const ref=db.doc("data/users/"+uid+"/"+KEY);
+      await attach({
+        get:async()=>{const s=await ref.get();return s.exists?s.data().state:null;},
+        set:body=>ref.set({state:body,updatedAt:Date.now()}),
+        watch:(cb,err)=>ref.onSnapshot(sn=>{if(sn.exists&&!sn.metadata.hasPendingWrites)cb(sn.data().state);},err)
+      });
+      return;
+    }
+    if(!SYNC_MODULE||SYNC_MODULE.startsWith("__")) return;
+    setSync("connecting");
+    FB=await import(SYNC_MODULE);
+    FB.onUser(async u=>{
+      if(UNWATCH){try{UNWATCH();}catch(e){}UNWATCH=null;}
+      BACK=null;USER=u;
+      if(!u){setSync("signin");return;}
+      setSync("connecting");
+      try{
+        const d=FB.deck(KEY);
+        await attach({
+          get:async()=>{const x=await d.get();return x?x.state:null;},
+          set:body=>d.set({state:body,updatedAt:Date.now()}),
+          watch:(cb,err)=>d.watch(x=>cb(x.state),err)
+        });
+      }catch(e){setSync("error",FB.explain(e));}
+    });
+  }catch(e){BACK=null;setSync("error");}
+}
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearTimeout(syncT);pushSync();}});
+const MIN=60e3, IV=[0,5*MIN,30*MIN,6*60*MIN,24*60*MIN,3*24*60*MIN,7*24*60*MIN];
+const lvlOf=xp=>{let l=1,need=120,acc=0;while(xp>=acc+need){acc+=need;l++;need=Math.round(need*1.18);}return{l,into:xp-acc,need};};
+const box=id=>S.box[id]||0;
+const mastered=id=>box(id)>=3;
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function streak(){
+  const set=new Set(S.days);let n=0;const d=new Date();
+  if(!set.has(todayStr())) d.setDate(d.getDate()-1);
+  while(set.has(d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate())){n++;d.setDate(d.getDate()-1);}
+  return n;
+}
+const BN="০১২৩৪৫৬৭৮৯";const bn=n=>String(n).replace(/\d/g,d=>BN[d]);
+
+/* ======================= SOUND ======================= */
+let AC=null;
+function beep(ok,combo){
+  if(!S.sound) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type=ok?"triangle":"sawtooth";
+    const base=ok?520+Math.min(combo,12)*40:160;
+    o.frequency.setValueAtTime(base,t);
+    o.frequency.exponentialRampToValueAtTime(ok?base*1.5:110,t+.15);
+    g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);
+    o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.26);
+  }catch(e){}
+}
+
+/* ======================= CONFETTI ======================= */
+const cv=document.getElementById("fx"),cx=cv.getContext("2d");let parts=[];
+function resize(){cv.width=innerWidth;cv.height=innerHeight;}resize();addEventListener("resize",resize);
+function burst(n){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols=["#FFB020","#FF5E5B","#16A06A","#5B8CFF","#FFFFFF"];
+  for(let i=0;i<n;i++)parts.push({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*12-4,r:Math.random()*6+3,c:cols[i%5],life:80});
+  if(parts.length===n) tick();
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;p.life--;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.r,p.r*.6);});
+  parts=parts.filter(p=>p.life>0);
+  if(parts.length) requestAnimationFrame(tick); else cx.clearRect(0,0,cv.width,cv.height);
+}
+function popText(t){const d=document.createElement("div");d.className="pop";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),900);}
+
+/* ======================= HELPERS ======================= */
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+function pickSmart(pool,n){
+  const now=Date.now();
+  const due=pool.filter(id=>S.seen[id]&&box(id)<6&&(S.due[id]||0)<=now).sort((a,b)=>box(a)-box(b));
+  const fresh=pool.filter(id=>!S.seen[id]);
+  const out=[...shuffle(due).sort((a,b)=>box(a)-box(b)).slice(0,Math.ceil(n*.5)),...fresh.slice(0,n)];
+  let res=[...new Set(out)].slice(0,n);
+  if(res.length<n){const rest=shuffle(pool.filter(id=>!res.includes(id))).sort((a,b)=>box(a)-box(b));res=res.concat(rest.slice(0,n-res.length));}
+  return shuffle(res);
+}
+
+/* ======================= HOME ======================= */
+function home(){
+  run=null;
+  const L=lvlOf(S.xp);
+  const tot=FACTS.length,m=FACTS.filter(f=>mastered(f.id)).length,seen=FACTS.filter(f=>S.seen[f.id]).length;
+  const dueN=FACTS.filter(f=>S.seen[f.id]&&box(f.id)<6&&(S.due[f.id]||0)<=Date.now()).length;
+  const weak=FACTS.filter(f=>S.seen[f.id]&&box(f.id)<=1).length;
+  app.innerHTML=`
+  <div class="top"><div class="brand"><a href="../" style="color:var(--muted);text-decoration:none">←</a> Weekly Solve <b>Brain</b> Install</div>
+    <div class="row"><button class="iconbtn" id="xfer">Export / Import</button><button class="iconbtn" id="snd">${S.sound?"Sound on":"Sound off"}</button><button class="iconbtn" id="reset">Reset</button></div></div>
+  <section class="board" aria-label="Your progress">
+    <div class="lvl"><div><small>Level</small><span>${L.l}</span></div></div>
+    <div class="stats">
+      <div class="chips"><span class="chip"><b>${S.xp}</b> XP</span><span class="chip">Streak <b>${streak()}</b> day${streak()===1?"":"s"}</span><span class="chip">Blitz best <b>${S.best}</b></span></div>
+      <div class="xpbar" aria-label="XP to next level"><i style="width:${(L.into/L.need*100).toFixed(1)}%"></i></div>
+      <div class="chips" id="syncwrap">${syncChip()}</div>
+      <div class="chips"><span class="chip">Locked in <b>${m}</b>/${tot}</span><span class="chip">Seen <b>${seen}</b></span><span class="chip">Due now <b>${dueN}</b></span></div>
+    </div>
+  </section>
+  <div class="modes">
+    <button class="mode primary" id="go"><h3>Quick 10</h3><p>Due reviews first, then new facts. Best default.</p></button>
+    <button class="mode blitz" id="blitz"><h3>60s Blitz</h3><p>Correct +2s, wrong −3s. Beat ${S.best}.</p></button>
+    <button class="mode" id="weak" ${weak?"":"disabled style='opacity:.5'"}><h3>Weak spots</h3><p>${weak} facts you keep missing.</p></button>
+  </div>
+  <div class="tip"><b>How this installs:</b> every miss comes back 3 questions later and the round won't end until you nail it. Facts you get right come back after 5 min, 30 min, 6 h, 1 day, 3 days, then 7 days. Three correct spaced hits = locked in. Keys <b>1–4</b> answer, <b>Enter</b> moves on. <b>Export / Import</b> gives you a code to carry progress to any device.</div>
+  <div class="sect"><h2>Levels</h2><span>${CH.length} chapters · tap one to drill it</span></div>
+  <div class="chapters">${CH.map(c=>{
+    const n=c.ids.length,mm=c.ids.filter(mastered).length,ll=c.ids.filter(id=>S.seen[id]&&!mastered(id)).length;
+    return `<div class="ch"><button class="chgo" data-c="${c.id}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px">
+      <div class="chhead"><strong>${c.t}</strong><span class="code">${c.code}</span></div>
+      <div class="mbar"><i class="m" style="width:${mm/n*100}%"></i><i class="l" style="width:${ll/n*100}%"></i></div></button>
+      <div class="chfoot"><span>${bn(mm)}/${bn(n)} locked</span><a href="#" data-cram="${c.id}">Cram sheet</a></div></div>`;}).join("")}
+  </div>`;
+  bindSync();
+  $("#go").onclick=()=>start(pickSmart(FACTS.map(f=>f.id),10),"Quick 10");
+  $("#blitz").onclick=()=>start(shuffle(FACTS.filter(f=>S.seen[f.id]).length>=20?FACTS.filter(f=>S.seen[f.id]).map(f=>f.id):FACTS.map(f=>f.id)),"Blitz",true);
+  $("#weak").onclick=()=>{const w=shuffle(FACTS.filter(f=>S.seen[f.id]&&box(f.id)<=1).map(f=>f.id)).slice(0,10);if(w.length)start(w,"Weak spots");};
+  $("#snd").onclick=()=>{S.sound=!S.sound;save();home();};
+  $("#xfer").onclick=xferView;
+  $("#reset").onclick=e=>{
+    if(e.target.dataset.arm){const t=Date.now(),at={};Object.keys(S.at||{}).forEach(id=>at[id]=t);S={xp:0,box:{},seen:{},due:{},at,best:0,days:[],sound:S.sound,wiped:t};save();home();}
+    else{e.target.dataset.arm=1;e.target.textContent="Tap again to wipe";setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.arm;e.target.textContent="Reset";}},2500);}
+  };
+  app.querySelectorAll(".chgo").forEach(b=>b.onclick=()=>{const c=CH.find(x=>x.id===b.dataset.c);start(pickSmart(c.ids,10),c.t);});
+  app.querySelectorAll("[data-cram]").forEach(a=>a.onclick=e=>{e.preventDefault();cram(a.dataset.cram);});
+  scrollTo(0,0);
+}
+
+/* ======================= CRAM ======================= */
+function cram(cid){
+  app.innerHTML=`<div class="top"><button class="iconbtn" id="back">← Back</button><div class="brand" style="font-size:1.2rem">Cram sheet</div></div>
+  <div class="tabs">${CH.map(c=>`<button data-c="${c.id}" aria-pressed="${c.id===cid}">${c.code}</button>`).join("")}</div>
+  <div class="sect"><h2>${CH.find(c=>c.id===cid).t}</h2><span>Read once, then drill</span></div>
+  <div class="cram">${CH.find(c=>c.id===cid).ids.map(id=>{const f=BYID[id];return `<div class="cf"><p>${esc(f.q)}</p><p class="a">${esc(f.a)}</p>${f.h?`<p class="h">${esc(f.h)}</p>`:""}</div>`;}).join("")}</div>
+  <button class="next" id="drill">Drill this chapter</button>`;
+  $("#back").onclick=home;
+  $("#drill").onclick=()=>{const c=CH.find(x=>x.id===cid);start(pickSmart(c.ids,10),c.t);};
+  app.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>cram(b.dataset.c));
+  scrollTo(0,0);
+}
+
+/* ======================= PROGRESS CODE ======================= */
+const CODE_TAG="BI1";
+function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
+function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+async function makeCode(){
+  const raw=new TextEncoder().encode(JSON.stringify(S));
+  if(window.CompressionStream){try{
+    const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+    return CODE_TAG+"z."+KEY+"."+b64(z);}catch(e){}}
+  return CODE_TAG+"p."+KEY+"."+b64(raw);
+}
+async function readCode(code){
+  code=code.replace(/\s+/g,"");
+  const m=code.match(/^BI1([zp])\.([A-Za-z0-9-]+)\.(.+)$/);
+  if(!m) throw new Error("That doesn't look like a progress code. Copy the whole code, from BI1 to the end.");
+  if(m[2]!==KEY) throw new Error("That code belongs to a different deck ("+m[2]+").");
+  let bytes=unb64(m[3]);
+  if(m[1]==="z"){
+    if(!window.DecompressionStream) throw new Error("This browser can't open compressed codes. Try a current Chrome, Safari, Edge or Firefox.");
+    bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  }
+  const obj=JSON.parse(new TextDecoder().decode(bytes));
+  if(!obj||typeof obj!=="object"||!obj.box) throw new Error("That code is damaged. Export it again on the other device.");
+  return obj;
+}
+function xferView(){
+  run=null;
+  app.innerHTML=`<div class="top"><button class="iconbtn" id="back">← Back</button><div class="brand" style="font-size:1.2rem">Export / Import progress</div></div>
+  <div class="tip">Use this to carry progress to a device or browser that isn't synced. Export a code on one device, then import it on the other. Importing merges: for each fact the most recent answer wins, and XP and best scores keep the higher number. Nothing is lost on either side.</div>
+  <section class="xfer"><h3>Export progress</h3><p>${FACTS.filter(f=>S.seen[f.id]).length} facts seen, ${S.xp} XP.</p>
+    <textarea id="outcode" readonly aria-label="Your progress code">Making code…</textarea>
+    <div class="row"><button class="next" id="copy">Copy export code</button></div><div class="msg" id="omsg"></div></section>
+  <section class="xfer"><h3>Import progress</h3><p>Paste a code you exported from another device.</p>
+    <textarea id="incode" placeholder="BI1z.…" aria-label="Paste an exported progress code"></textarea>
+    <div class="row"><button class="next" id="merge">Import and merge</button></div><div class="msg" id="imsg"></div></section>`;
+  $("#back").onclick=home;
+  makeCode().then(c=>{$("#outcode").value=c;});
+  $("#copy").onclick=async()=>{
+    const ta=$("#outcode"),m=$("#omsg");
+    try{await navigator.clipboard.writeText(ta.value);m.className="msg ok";m.textContent="Copied. Import it on your other device.";}
+    catch(e){ta.focus();ta.select();m.className="msg";m.textContent="Your browser blocked copying. The code is selected: press Ctrl+C (or ⌘C), or long-press and Copy.";}
+  };
+  $("#merge").onclick=async()=>{
+    const m=$("#imsg");
+    try{
+      const other=await readCode($("#incode").value);
+      const before=FACTS.filter(f=>S.seen[f.id]).length;
+      S=merge(S,other);S.at=S.at||{};save();
+      const after=FACTS.filter(f=>S.seen[f.id]).length;
+      $("#incode").value="";m.className="msg ok";m.textContent="Imported. Facts seen: "+before+" → "+after+". XP now "+S.xp+".";
+      makeCode().then(c=>{$("#outcode").value=c;});
+      burst(40);
+    }catch(e){m.className="msg no";m.textContent=e.message||"That code couldn't be read. Export it again on the other device.";}
+  };
+  scrollTo(0,0);
+}
+
+/* ======================= PLAY ======================= */
+let run=null,timerH=null;
+function start(ids,label,blitz=false){
+  if(!S.days.includes(todayStr())){S.days.push(todayStr());S.days=S.days.slice(-60);save();}
+  run={q:ids.slice(),label,blitz,done:0,total:ids.length,combo:0,maxCombo:0,xp:0,right:0,wrong:0,missed:[],again:new Set(),locked:0,time:60,cur:null,answered:false};
+  if(blitz){clearInterval(timerH);timerH=setInterval(()=>{if(!run||!run.blitz){clearInterval(timerH);return;}run.time--;const t=$("#tm");if(t)t.textContent=Math.max(0,run.time)+"s";if(run.time<=0){clearInterval(timerH);end();}},1000);}
+  next();
+}
+function next(){
+  if(!run) return;
+  if(!run.q.length){ if(run.blitz){run.q=shuffle(FACTS.map(f=>f.id));} else return end(); }
+  const id=run.q.shift(),f=BYID[id];
+  run.cur=f;run.answered=false;
+  const opts=shuffle([f.a,...f.w.slice(0,3)]);
+  run.opts=opts;
+  const pct=run.blitz?100:(run.done/(run.total)*100);
+  app.innerHTML=`
+  <div class="hud"><button class="quit" id="quit" aria-label="Quit round">✕</button>
+    ${run.blitz?`<div class="timer" id="tm">${run.time}s</div><div class="prog"><i style="width:${Math.max(0,run.time)/60*100}%"></i></div>`:`<div class="prog"><i style="width:${pct}%"></i></div>`}
+    <div class="combo ${run.combo>=3?"hot":""}" id="cb">${run.combo>=2?"×"+run.combo:""}</div></div>
+  <div class="card">
+    <div class="qmeta"><span>${CH.find(c=>c.id===f.ch).code} · ${CH.find(c=>c.id===f.ch).t}</span>${run.again.has(id)?'<span class="again">Again! You missed this one</span>':(!S.seen[id]?"<span>New</span>":"")}</div>
+    <p class="q">${esc(f.q)}</p>
+    <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(o)}</span></button>`).join("")}</div>
+    <div id="fb"></div>
+  </div>`;
+  $("#quit").onclick=()=>{clearInterval(timerH);home();};
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+}
+function answer(i){
+  if(!run||run.answered) return;
+  run.answered=true;
+  const f=run.cur,ok=run.opts[i]===f.a,btns=app.querySelectorAll(".opt");
+  btns.forEach((b,j)=>{b.disabled=true;if(run.opts[j]===f.a)b.classList.add("ok");});
+  if(!ok) btns[i].classList.add("no");
+  S.seen[f.id]=1;S.at[f.id]=Date.now();
+  if(ok){
+    run.combo++;run.maxCombo=Math.max(run.maxCombo,run.combo);run.right++;
+    const gain=10+Math.min(run.combo,10)*2;run.xp+=gain;S.xp+=gain;
+    if(!run.again.has(f.id)){const before=box(f.id);S.box[f.id]=Math.min(6,before+1);if(before<3&&S.box[f.id]>=3)run.locked++;}
+    S.due[f.id]=Date.now()+IV[box(f.id)];
+    if(run.blitz) run.time+=2;
+    beep(true,run.combo);
+    if(run.combo===5||run.combo===10||run.combo===20){burst(run.combo*6);popText("COMBO ×"+run.combo);}
+  }else{
+    run.combo=0;run.wrong++;S.box[f.id]=0;S.due[f.id]=Date.now();
+    if(!run.missed.includes(f.id))run.missed.push(f.id);
+    if(!run.blitz){run.q.splice(Math.min(3,run.q.length),0,f.id);run.again.add(f.id);}
+    else run.time-=3;
+    beep(false,0);
+  }
+  if(!run.blitz && (ok && !run.q.includes(f.id))) run.done++;
+  save();
+  const cb=$("#cb");if(cb){cb.textContent=run.combo>=2?"×"+run.combo:"";cb.className="combo"+(run.combo>=3?" hot":"");}
+  if(run.blitz){ setTimeout(()=>{if(run&&run.time>0)next();},ok?350:1400); if(!ok){$("#fb").innerHTML=`<div class="hook"><b>Answer</b>${esc(f.a)}</div>`;} return; }
+  const praise=["Locked!","Yes!","Nailed it","Boom","Correct","Easy"];const roast=["Nope","Not quite","Missed","Wrong one"];
+  $("#fb").innerHTML=`<div class="fb">
+    <div class="verdict ${ok?"ok":"no"}">${ok?praise[Math.random()*praise.length|0]:roast[Math.random()*roast.length|0]+" · it'll come back in 3"}</div>
+    ${f.h?`<div class="hook"><b>Memory hook</b>${esc(f.h)}</div>`:""}
+    <button class="next" id="nx">Next <small>(Enter)</small></button></div>`;
+  $("#nx").onclick=next;$("#nx").focus({preventScroll:true});
+  $("#fb").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function end(){
+  clearInterval(timerH);
+  if(!run) return;
+  const r=run;run=null;
+  let newBest=false;
+  if(r.blitz&&r.right>S.best){S.best=r.right;newBest=true;save();}
+  const acc=r.right+r.wrong?Math.round(r.right/(r.right+r.wrong)*100):0;
+  if(acc>=80||newBest) burst(90);
+  app.innerHTML=`<div class="card">
+    <div class="qmeta"><span>${esc(r.label)} complete</span></div>
+    <div class="big">${r.blitz?(newBest?"New record: ":"")+r.right+" correct":"+"+r.xp+" XP"}</div>
+    <div class="endgrid"><div><b>${acc}%</b><span>First-try accuracy</span></div><div><b>×${r.maxCombo}</b><span>Best combo</span></div><div><b>${r.locked}</b><span>Newly locked in</span></div></div>
+    ${r.missed.length?`<h3>Burn these in</h3><ul class="missed">${r.missed.map(id=>{const f=BYID[id];return `<li>${esc(f.q)}<br><em>${esc(f.a)}</em></li>`;}).join("")}</ul>`:"<p>Clean round. Nothing missed.</p>"}
+    <div class="row"><button class="next" id="again">Another 10</button><button class="next ghost" id="hm">Home</button></div>
+  </div>`;
+  $("#again").onclick=()=>start(pickSmart(FACTS.map(f=>f.id),10),"Quick 10");
+  $("#hm").onclick=home;
+  scrollTo(0,0);
+}
+addEventListener("keydown",e=>{
+  if(!run) return;
+  if(!run.answered&&["1","2","3","4"].includes(e.key)){answer(+e.key-1);}
+  else if(run.answered&&!run.blitz&&(e.key==="Enter"||e.key===" ")){e.preventDefault();next();}
+});
+home();
+initSync();
+</script>
+</body>
+</html>
