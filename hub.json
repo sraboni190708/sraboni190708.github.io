@@ -21,6 +21,12 @@
           "cards": 539,
           "progressKey": "brain-install-udvash-weekly01-v1",
           "added": "2026-11-27"
+        },
+        {
+          "name": "Written Section Study Guide",
+          "href": "study/written-guide.html",
+          "note": "Formulas + model answers for every written question, weeks 01–12 · 16 question types",
+          "added": "2026-11-28"
         }
       ]
     },
