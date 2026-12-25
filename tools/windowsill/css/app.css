@@ -55,8 +55,8 @@ body.typing #top{opacity:.28}
 .pop.open{width:290px}.pop.open .tab{border-radius:11px}.pop.open .tab:hover{background:var(--soft)}.pop.open .tab.on{background:var(--mark)}.pop.open .tab>button:first-child{flex:1;display:flex;min-height:42px;align-items:center;gap:12px;padding:0 4px 0 12px;font-weight:650;text-align:left;overflow:hidden;border-radius:11px}.pop.open .tab>button:first-child::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}.pop.open .x{width:32px;height:32px;margin-right:4px;color:var(--muted)}.pop.open .x:hover{background:var(--sheet)}
 
 /* classic tabs */
-.sw-tabs #tabs .tab:not(.new){flex:0 1 auto;min-width:92px;max-width:210px;height:38px;border-radius:19px;background:color-mix(in srgb,var(--veil) 62%,transparent);transition:background .2s}.sw-tabs #tabs .tab:not(.new):hover{background:var(--veil)}.sw-tabs #tabs .tab.on{background:var(--sheet);color:var(--ink);box-shadow:0 3px 12px color-mix(in srgb,var(--ink) 16%,transparent)}
-.sw-tabs #tabs .tab:not(.new)>button:first-child{flex:1;display:flex;align-items:center;height:100%;padding:0 4px 0 16px;text-align:left;font-weight:600;font-size:14px;border-radius:19px;overflow:hidden}.sw-tabs #tabs .x{width:28px;height:28px;margin-right:6px;opacity:.55}.sw-tabs #tabs .x:hover{opacity:1;background:var(--soft)}
+.sw-tabs #tabs .tab:not(.new){flex:0 1 auto;min-width:92px;max-width:210px;height:38px;border-radius:19px;background:color-mix(in srgb,var(--c) 24%,var(--sheet));color:var(--ink);transition:background .2s}.sw-tabs #tabs .tab:not(.new):hover{background:color-mix(in srgb,var(--c) 38%,var(--sheet))}.sw-tabs #tabs .tab.on,.sw-tabs #tabs .tab.on:hover{background:var(--c);color:var(--sheet)}
+.sw-tabs #tabs .tab:not(.new)>button:first-child{flex:1;display:flex;align-items:center;height:100%;padding:0 4px 0 16px;text-align:left;font-weight:600;font-size:14px;border-radius:19px;overflow:hidden}.sw-tabs #tabs .x{width:28px;height:28px;margin-right:6px;opacity:.55}.sw-tabs #tabs .x:hover{opacity:1;background:color-mix(in srgb,currentColor 16%,transparent)}.sw-tabs #tabs .on .x{opacity:.8}
 
 /* bookmarks: ribbons tucked under the edge of the page */
 #marks{position:sticky;top:30px;height:0;width:0;align-self:flex-end;z-index:2}
@@ -69,10 +69,10 @@ body.typing #top{opacity:.28}
 .sw-marks #sheet{width:min(100% - 84px,calc(var(--measure) + 128px))}
 
 /* paper pile: the other pages peek out from behind this one */
-#pile{--w:min(100% - 32px,calc(var(--measure) + 128px));display:none;flex-direction:column;align-items:center;margin-top:max(18px,calc(var(--gap) - var(--n,0)*36px))}
+#pile{--w:min(100% - 32px,calc(var(--measure) + 128px));display:none;position:relative;flex-direction:column;align-items:center;margin-top:max(18px,calc(var(--gap) - var(--n,0)*36px))}
 .sw-pile #pile{display:flex}.sw-pile #sheet{margin-top:0;min-height:calc(100% - max(var(--gap),18px + var(--n,0)*36px));position:relative;z-index:2;animation:slip .28s cubic-bezier(.3,.8,.3,1)}@keyframes slip{from{transform:translateY(16px)}}
-#pile .tab{width:calc(var(--w) - var(--k)*34px);height:62px;margin-bottom:-26px;border-radius:22px 22px 0 0;background:color-mix(in srgb,var(--c) calc(6% + var(--k)*5%),var(--sheet));box-shadow:0 -5px 18px -6px rgba(20,10,30,.3);align-items:flex-start;transition:transform .2s cubic-bezier(.3,.8,.3,1);color:var(--ink)}
-#pile .tab>button:first-child{flex:1;height:40px;padding:0 24px;text-align:left;font:700 14.500px var(--read);overflow:hidden;display:flex;align-items:center}#pile .tab:hover{transform:translateY(-9px)}#pile .x{width:30px;height:30px;margin:4px 14px 0 0;opacity:0}#pile .tab:hover .x,#pile .x:focus-visible{opacity:.8}#pile .x:hover{background:var(--sheet)}#pile .more>button{color:var(--muted);font:600 13.500px var(--ui)!important}
+#pile .tab{width:calc(var(--w) - var(--k)*34px);height:62px;margin-bottom:-26px;border-radius:22px 22px 0 0;background:color-mix(in srgb,var(--c) calc(12% + var(--k)*6%),var(--sheet));box-shadow:0 -5px 18px -6px rgba(20,10,30,.3);align-items:flex-start;transition:transform .2s cubic-bezier(.3,.8,.3,1);color:var(--ink)}
+#pile .tab>button:first-child{flex:1;height:40px;padding:0 24px;text-align:left;font:700 14.500px var(--read);overflow:hidden;display:flex;align-items:center}#pile .tab:hover{transform:translateY(-6px)}#pile .tab>button:first-child{position:relative}#pile .gone{position:absolute;left:24px;right:24px;pointer-events:none}#pile .x{width:30px;height:30px;margin:4px 14px 0 0;opacity:0}#pile .tab:hover .x,#pile .x:focus-visible{opacity:.8}#pile .x:hover{background:var(--sheet)}#pile .more>button{color:var(--muted);font:600 13.500px var(--ui)!important}
 
 /* books on the sill */
 #sill,#shelf{display:none}
