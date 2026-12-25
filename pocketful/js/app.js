@@ -1,8 +1,8 @@
-import { makeScene, TABLES, LININGS, liningCanvas, PAPERS, WRAPS, TRAY } from './scene.js?v=12260007';
-import { THINGS, TINTS, INK, HEART } from './things.js?v=12260007';
-import { ARTS, PALS, FONTS, STYLES } from './cover.js?v=12260007';
-import { makeSound, TUNES } from './sound.js?v=12260007';
-import { pack, unpack, LIMIT } from './code.js?v=12260007';
+import { makeScene, TABLES, LININGS, liningCanvas, PAPERS, WRAPS, TRAY } from './scene.js?v=12260010';
+import { THINGS, TINTS, INK, HEART } from './things.js?v=12260010';
+import { ARTS, PALS, FONTS, STYLES } from './cover.js?v=12260010';
+import { makeSound, TUNES } from './sound.js?v=12260010';
+import { pack, unpack, LIMIT } from './code.js?v=12260010';
 const $ = (q, e = document) => e.querySelector(q), P = Math.PI, id = s => THINGS.findIndex(t => t.id === s), ui = $('#ui'), over = $('#over'), stage = $('#stage'), clone = g => structuredClone(g), wide = () => innerWidth >= 900 || (innerWidth >= 640 && innerWidth > innerHeight * 1.3);
 const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) if (n.startsWith('on')) e[n] = v; else if (n === 'class') e.className = v; else if (n === 'style') e.style.cssText = v; else if (n in e && typeof v !== 'string') e[n] = v; else if (v != null && v !== false) e.setAttribute(n, v); e.append(...k.flat().filter(x => x != null && x !== false)); return e; };
 const save = (k, v) => { try { localStorage.setItem('pocketful-' + k, JSON.stringify(v)); } catch { } }, load = k => { try { return JSON.parse(localStorage.getItem('pocketful-' + k)); } catch { return null; } };
