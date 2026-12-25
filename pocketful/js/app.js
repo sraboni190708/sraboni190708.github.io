@@ -1,8 +1,8 @@
-import { makeScene, TABLES, LININGS, liningCanvas, PAPERS, WRAPS, TRAY } from './scene.js?v=12251422';
-import { THINGS, TINTS, INK, HEART } from './things.js?v=12251422';
-import { ARTS, PALS, FONTS, STYLES } from './cover.js?v=12251422';
-import { makeSound, TUNES } from './sound.js?v=12251422';
-import { pack, unpack, LIMIT } from './code.js?v=12251422';
+import { makeScene, TABLES, LININGS, liningCanvas, PAPERS, WRAPS, TRAY } from './scene.js?v=12251519';
+import { THINGS, TINTS, INK, HEART } from './things.js?v=12251519';
+import { ARTS, PALS, FONTS, STYLES } from './cover.js?v=12251519';
+import { makeSound, TUNES } from './sound.js?v=12251519';
+import { pack, unpack, LIMIT } from './code.js?v=12251519';
 const $ = (q, e = document) => e.querySelector(q), P = Math.PI, id = s => THINGS.findIndex(t => t.id === s), ui = $('#ui'), over = $('#over'), stage = $('#stage'), clone = g => structuredClone(g), wide = () => innerWidth >= 900 || (innerWidth >= 640 && innerWidth > innerHeight * 1.3);
 const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) if (n.startsWith('on')) e[n] = v; else if (n === 'class') e.className = v; else if (n === 'style') e.style.cssText = v; else if (n in e && typeof v !== 'string') e[n] = v; else if (v != null && v !== false) e.setAttribute(n, v); e.append(...k.flat().filter(x => x != null && x !== false)); return e; };
 const save = (k, v) => { try { localStorage.setItem('pocketful-' + k, JSON.stringify(v)); } catch { } }, load = k => { try { return JSON.parse(localStorage.getItem('pocketful-' + k)); } catch { return null; } };
@@ -26,8 +26,8 @@ const pic = k => { const x = k % 8, y = k / 8 | 0; return el('i', { style: `back
 const modal = (...k) => { over.replaceChildren(...k); (over.querySelector('[autofocus]') || over.querySelector('button'))?.focus({ preventScroll: true }); }, shut = () => over.replaceChildren(); over.onclick = e => e.target === over && over.dataset.x?.(); addEventListener('keydown', e => { if (e.key === 'Escape') { if (over.children.length) closeOver?.(); else if (card) putBack(); else if (sel) { sel = null; E.mark(null); render(); } } }); let closeOver = shut; over.onclick = e => e.target === over && closeOver();
 
 let E, g = null, view = 'load', tab = 'cover', sel = null, card = null, opened = false, busy = false, preview = false, seen = new Set();
-const show = v => { view = v; document.body.dataset.view = v; }, dark = () => { document.body.toggleAttribute('data-dark', E.dark(g.table)); au.place(g.table); $('meta[name=theme-color]').content = E.dark(g.table) ? '#2a2542' : '#eed0c4'; }, dress = async gg => { E.table(gg.table); E.bare(view === 'home' && wide()); E.lining(gg.lining); E.fill(gg); E.wrap(gg.wrap); dark(); await E.cover(gg); E.warm(); };
-const panes = soft => { E.bare(view === 'home' && wide()); document.body.toggleAttribute('data-open', opened || (view === 'make' && !wide() && (tab === 'inside' || tab === 'note'))); if (view === 'make') wide() ? E.pan($('.sheet')?.offsetWidth || 430, 0, 40) : E.pan(0, $('.sheet')?.offsetHeight || innerHeight * .47, 34); else if (view === 'home') wide() ? E.pan(-innerWidth * .42, 0) : E.pan(0, 168, 210); else E.pan(0, opened ? innerHeight < 480 ? 60 : 186 : Math.min(120, innerHeight * .2), opened ? 20 : Math.min(110, innerHeight * .2), soft); };
+const show = v => { view = v; document.body.dataset.view = v; }, dark = () => { document.body.toggleAttribute('data-dark', E.dark(g.table)); au.place(g.table); $('meta[name=theme-color]').content = E.dark(g.table) ? '#2a2542' : '#eed0c4'; }, dress = async gg => { E.table(gg.table); E.bare(view === 'home' && wide(), view === 'home' && !wide()); E.lining(gg.lining); E.fill(gg); E.wrap(gg.wrap); dark(); await E.cover(gg); E.warm(); };
+const panes = soft => { E.bare(view === 'home' && wide(), view === 'home' && !wide()); document.body.toggleAttribute('data-open', opened || (view === 'make' && !wide() && (tab === 'inside' || tab === 'note'))); if (view === 'make') wide() ? E.pan($('.sheet')?.offsetWidth || 430, 0, 40) : E.pan(0, $('.sheet')?.offsetHeight || innerHeight * .47, 34); else if (view === 'home') wide() ? E.pan(-innerWidth * .42, 0) : E.pan(0, 168, 210); else E.pan(0, opened ? innerHeight < 480 ? 60 : 186 : Math.min(120, innerHeight * .2), opened ? 20 : Math.min(110, innerHeight * .2), soft); };
 const text = document.title;
 
 /* ---------- home ---------- */

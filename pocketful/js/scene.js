@@ -1,9 +1,9 @@
 // The table, the matchbox and everything in it. The camera never wanders; it only frames the closed box or the open tray. Draws only when something changes.
-import { T, M, mat, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, canvasTex, plane, tree, plant } from './kit.js?v=12251422';
-import { THINGS, TINTS, make, setEnv, envelope } from './things.js?v=12251422';
-import { drawCover, need, PALS } from './cover.js?v=12251422';
-import { makePost } from './post.js?v=12251422';
-import { PLACES, build, weather, soft, matchFlame } from './places.js?v=12251422';
+import { T, M, mat, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, canvasTex, plane, tree, plant } from './kit.js?v=12251519';
+import { THINGS, TINTS, make, setEnv, envelope } from './things.js?v=12251519';
+import { drawCover, need, PALS } from './cover.js?v=12251519';
+import { makePost } from './post.js?v=12251519';
+import { PLACES, build, weather, soft, matchFlame } from './places.js?v=12251519';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const P = Math.PI, W = 2.3, L = 3.45, H = .74, OPEN = 3.3, SC = [.62, .78, .95, 1.15]; export const TRAY = { x: .84, z: 1.38 };
 const rep = (t, a, b = a) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(a, b); return t; }, R = (q => () => (q = q * 16807 % 2147483647) / 2147483647)(913);
@@ -41,7 +41,7 @@ export function makeScene(canvas) {
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const tween = (ms, f, ease = u => 1 - Math.pow(1 - u, 3)) => new Promise(done => { if (calm.matches || E.instant) { f(1); dirty = true; return done(); } const t0 = performance.now(); tweens.push(() => { const u = Math.min(1, (performance.now() - t0) / ms); f(ease(u)); if (u === 1) { done(); return false; } return true; }); });
   let lt = 0, last = 0; const loop = now => { requestAnimationFrame(loop); if (document.hidden && !E.force) return; const live = !still && !calm.matches, busy = tweens.length; if (live && now - last > 31) { const dt = Math.min(.1, (now - lt) / 1000); lt = last = now; clock += dt; amb(clock); if (!busy && !dirty) return draw(); } if (busy) { tweens = tweens.filter(f => f()); dirty = true; } if (dirty) { dirty = false; shadow = !tweens.length || !(fc++ % 3); draw(); } }; let fc = 0; E.warm = () => { const v = inside.visible; inside.visible = true; post.warm(() => r.render(s, cam)); inside.visible = v; shadow = dirty = true; };
-  E.touch = () => dirty = true; E.bare = v => { props.children.forEach(o => { if (o.position.x) o.visible = !(v && o.position.x < -2.15 && o.position.y < 2); }); dirty = true; }; E.resize = () => { w = innerWidth; h = innerHeight; size(Math.min(devicePixelRatio || 1, w > 899 ? 1.5 : 2)); dirty = true; }; const size = k => { r.setPixelRatio(k); r.setSize(w, h, false); post.size(Math.round(w * k), Math.round(h * k)); }; let next = null; E.pan = (R_, b, t = 0, soft) => { if (soft) return next = { r: R_, b, t }; pan = { r: R_, b, t }; next = null; dirty = true; };
+  E.touch = () => dirty = true; E.bare = (v, noString) => { props.children.forEach(o => { if (o.userData.string) o.visible = !noString; if (o.position.x) o.visible = !(v && o.position.x < -2.15 && o.position.y < 2); }); dirty = true; }; E.resize = () => { w = innerWidth; h = innerHeight; size(Math.min(devicePixelRatio || 1, w > 899 ? 1.5 : 2)); dirty = true; }; const size = k => { r.setPixelRatio(k); r.setSize(w, h, false); post.size(Math.round(w * k), Math.round(h * k)); }; let next = null; E.pan = (R_, b, t = 0, soft) => { if (soft) return next = { r: R_, b, t }; pan = { r: R_, b, t }; next = null; dirty = true; };
   E.frame = (n, ms = 0) => { const to = F[n]; const p0 = { ...pan }, p1 = next || pan; next = null; if (!cur || !ms) { cur = { ...to }; pan = { ...p1 }; dirty = true; return Promise.resolve(); } const a = { ...cur }; return tween(ms, u => { KEYS.forEach(k => cur[k] = a[k] + (to[k] - a[k]) * u); ['r', 'b', 't'].forEach(k => pan[k] = p0[k] + (p1[k] - p0[k]) * u); }); };
   /* dressing the set */
   

@@ -1,6 +1,6 @@
 // Keepsakes: enamel pins, pressed flowers, worn brass, painted china and old paper. Each is built facing +z, about one unit tall, centred on the origin.
 // The order never changes, because links store each thing by its number.
-import { T, M, mat, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, canvasTex, plane } from './kit.js?v=12251422';
+import { T, M, mat, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, canvasTex, plane } from './kit.js?v=12251519';
 const P = Math.PI, S = Math.sin, C = Math.cos, A = (n, f) => Array.from({ length: n }, (_, i) => f(i)), pm = f => [-1, 1].flatMap(f);
 export const TINTS = [null, '#c4625e', '#e3a0ab', '#e2b862', '#86b39c', '#7d9fcb', '#a594cd', '#f3e6d2'];
 export const INK = ['#00000000', '#2b2140', '#ffffff', '#e5483f', '#ff8a4c', '#ffc93c', '#a6d65c', '#3f9f6b', '#63cfd6', '#4b86dd', '#6a5acd', '#b06ad8', '#ff93ab', '#8f5a3c', '#f2c9a0', '#9aa3b5'];
