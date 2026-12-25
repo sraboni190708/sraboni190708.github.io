@@ -1,5 +1,5 @@
 // The mood: a small glow, soft edges, a gentle vignette, and darkness that a struck match can push back.
-import { T } from './kit.js?v=12260010';
+import { T } from './kit.js?v=12260015';
 const vs = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', pass = (fs, u) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
 export function makePost(r) {
   const o = { type: T.HalfFloatType }, main = new T.WebGLRenderTarget(4, 4, { ...o, samples: 4 }), rt = () => new T.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false }), a = rt(), b = rt(), c = rt(), d = rt(), e = rt(), f = rt(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; const V = () => ({ value: new T.Vector2() }), X = () => ({ value: null });
