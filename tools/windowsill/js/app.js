@@ -3,7 +3,7 @@ import { EditorState, EditorView, openSearchPanel, undo, redo } from './vendor.j
 import * as S from './store.js';
 import { host, refresh, frontRange, parseFront } from './live.js';
 import { writing, floatingBar, icon, insertBlock, insertText, addProps } from './edit.js';
-import { SCENES, DETAIL, paintScene, animate, photoUI, customUI } from './scenes.js';
+import { SCENES, DETAIL, INNER, paintScene, animate, photoUI, customUI } from './scenes.js';
 import { WINDOWS, PAD, paintWindow } from './window.js';
 import { SOUNDS, KEYS, mix, silence, softness, key, chime } from './sound.js';
 import { html, stripFront } from './render.js';
@@ -65,7 +65,7 @@ function look() {
   const mine = set.custom[set.view]; if (mine) ({ ui, dark } = customUI(ui, { sheet: mine.sheet || flat(ui.sheet), accent: mine.accent || flat(ui.accent) })); shades = ui;
   for (const k in ui) root.style.setProperty('--' + k, ui[k]); try { localStorage.setItem('windowsill-look', JSON.stringify({ ui, dark: !!dark, font: (FONTS[set.font] || FONTS.dreamy)[1], size: set.size })); } catch { } root.classList.toggle('dark', !!dark); root.style.colorScheme = dark ? 'dark' : 'light'; document.body.classList.toggle('noview', set.view === 'plain'); document.body.style.background = ui.sheet; $('meta[name=theme-color]').content = ui.sheet;
   const f = FONTS[set.font] || FONTS.dreamy; root.style.setProperty('--read', f[1]); root.style.setProperty('--lead', f[2]); root.style.setProperty('--size', set.size + 'px'); root.style.setProperty('--measure', WIDTH[set.width] || WIDTH.cosy); const B = document.body.classList; B.toggle('focusing', !!set.fade); B.toggle('centered', set.center); B.toggle('airy', set.airy); B.toggle('quiet', set.quiet || (set.timer.hide && timer.on && timer.mode === 'work')); B.remove('p-dots', 'p-grid', 'p-lines'); if (set.paper) B.add('p-' + set.paper);
-  const orn = set.details && DETAIL[set.view]; B.toggle('details', !!orn); if (orn) root.style.setProperty('--orn', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='${orn}'/></svg>`)}")`);
+  const orn = set.details && DETAIL[set.view]; B.toggle('details', !!orn); if (orn) [orn, ...INNER[set.view]].forEach((d, i) => root.style.setProperty('--orn' + (i || ''), `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='${i === 1 && set.view === 'matcha' || i === 2 && set.view === 'rain' ? 'nonzero' : 'evenodd'}' d='${d}'/></svg>`)}")`));
   host.showProps = set.props; host.focusMode = set.fade; view?.contentDOM.setAttribute('spellcheck', set.spell); grow(); view?.requestMeasure();
 }
 // The window hangs above the note and scrolls with it. Returns where its glass is on the screen, so the view can fill it.
