@@ -1,7 +1,7 @@
-import { KINDS, COLORS, HATS, SNACKS } from './kit.js';
-import { makeEngine } from './engine.js';
-import { makeAudio } from './audio.js';
-import { GENRES } from './films.js';
+import { KINDS, COLORS, HATS, SNACKS } from './kit.js?v=12250846';
+import { makeEngine } from './engine.js?v=12250846';
+import { makeAudio } from './audio.js?v=12250846';
+import { GENRES } from './films.js?v=12250846';
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), wait = ms => new Promise(r => setTimeout(r, ms));
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('oddhour2-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oddhour2-' + k, JSON.stringify(v)); } catch { } } };
@@ -9,17 +9,17 @@ const still = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------------- state ---------------- */
 const LEN = [{ n: 'Trailer', m: 2, d: 'just get started' }, { n: 'Short', m: 15 }, { n: 'Feature', m: 25 }, { n: 'Epic', m: 50 }, { n: 'Double bill', m: 25, parts: 2, d: 'two films, one interval' }, { n: 'All-nighter', m: 0, d: 'no end, stop when you like' }, { n: 'Your own', m: 35, own: 1 }];
-const SEATS = [{ id: 'front', n: 'Front row', r: 'hall', c: 'front' }, { id: 'back', n: 'Back row', r: 'hall', c: 'back' }, { id: 'aud', n: 'The audience', r: 'hall', c: 'aud' }, { id: 'booth', n: 'Projection booth', r: 'booth', c: 'main' }, { id: 'sofa', n: 'Lobby sofa', r: 'lobby', c: 'sofa' }, { id: 'roof', n: 'Rooftop', r: 'roof', c: 'main' }];
-const OPT = { time: 'min', subs: true, scenes: true, crowd: true, coat: true, usher: 0, weather: 'rain', glow: true, motion: true, parallax: true, hide: true, stretch: true, notify: false, awake: true, fx: true, week: true, breakLen: 5 };
+const SEATS = [{ id: 'front', n: 'Front row', r: 'hall', c: 'front' }, { id: 'back', n: 'Back row', r: 'hall', c: 'back' }, { id: 'roof', n: 'Rooftop', r: 'roof', c: 'main' }], SOFA = { id: 'sofa', r: 'lobby', c: 'sofa' };
+const OPT = { time: 'min', subs: true, scenes: true, crowd: true, coat: true, usher: 0, weather: 'rain', glow: true, motion: true, hide: true, stretch: true, notify: false, awake: true, fx: true, week: true, breakLen: 5 };
 const o = { ...OPT, ...LS.get('opt', {}) }, V = { master: .7, music: .55, room: .5, rain: .35, brown: 0, ...LS.get('vol', {}), get fx() { return o.fx; } };
 const base = { view: 'street', task: '', genre: 'horror', tag: 0, len: 2, own: 35, snack: 'popcorn', seat: 'front', run: null, coats: [], scenes: [], next: '', secs: 0, full: false, stars: 0, review: '', early: false };
 let S = { ...base, ...LS.get('now', {}) }, me = LS.get('me', { kind: 'cat', color: COLORS.cat[0], hat: 'none', name: '' }), sound = LS.get('sound', true), E, A, poster = null, showing = '', busy = false;
-const save = () => LS.set('now', S), G = () => GENRES.find(g => g.id === S.genre), now = () => Date.now(), seat = () => SEATS.find(s => s.id === S.seat);
+const save = () => LS.set('now', S), G = () => GENRES.find(g => g.id === S.genre), now = () => Date.now(), seat = () => S.run?.kind === 'break' ? SOFA : SEATS.find(s => s.id === S.seat) || SEATS[0];
 const el = () => !S.run ? 0 : (S.run.paused || now()) - S.run.start;
 const say = (t, ms = 3600) => { $('toast').textContent = t; $('toast').classList.add('up'); clearTimeout(say.t); say.t = setTimeout(() => $('toast').classList.remove('up'), ms); };
 
 /* ---------------- stage plumbing ---------------- */
-const curtain = async f => { if (still.matches) return f(); A.fx('curtain'); $('curtain').classList.add('shut'); await wait(620); await f(); await wait(130); $('curtain').classList.remove('shut'); };
+const curtain = async f => { if (still.matches) return f(); $('curtain').classList.add('shut'); await wait(210); await f(); await wait(60); $('curtain').classList.remove('shut'); };
 const frameUI = snap => { const p = $('panel'), wide = innerWidth > 860, vis = !p.hidden; const bar = p.classList.contains('bar'); if (!vis && S.view === 'film') return E.pan(0, document.body.classList.contains('idle') ? 0 : wide ? 74 : 100, snap); E.pan(vis && wide && !bar ? p.offsetWidth + 40 : 0, vis && (!wide || bar) ? Math.min(innerHeight * .62, p.offsetHeight + (bar ? 28 : 0)) : 0, snap); };
 const meOpt = () => ({ kind: me.kind, color: me.color, hat: me.hat });
 const makePoster = w => E.poster({ genre: S.genre, task: S.task || 'Untitled', tag: S.tag, star: me.name, me: meOpt() }, w);
@@ -48,7 +48,7 @@ const VIEW = {
     $('fast').onclick = () => { S.task = S.task.trim(); A.wake(); A.play(true); enter('film', true); }; $('dress').onclick = () => { A.wake(); show('dress', 'cut'); }; $('wall').onclick = () => { A.wake(); show('wall', 'cut'); };
   },
   dress() {
-    E.W.street.quiet = true; E.go('street', 'me', 1100); const first = !LS.get('met', false);
+    E.W.street.quiet = true; E.go('street', 'me', 600); const first = !LS.get('met', false);
     panel(`<h2>${first ? 'Who’s going in?' : 'Change your look'}</h2><p>This is you. You’ll star in every film.</p><div class="kinds" id="kinds">${KINDS.map(k => `<button data-v="${k}" aria-label="${k}"><img src="img/k-${k}.png" alt=""></button>`).join('')}</div><div class="sw" id="cols"></div><div class="hats" id="hats">${HATS.map(h => `<button data-v="${h}">${{ none: 'no hat', glasses: '3D glasses', party: 'party hat', cowboy: 'cowboy hat', witch: 'witch hat' }[h] || h}</button>`).join('')}</div>
     <label for="nm">Your name on the posters</label><input class="field" id="nm" maxlength="20" autocomplete="off" placeholder="your name" value="${esc(me.name)}"><div class="row foot"><button class="btn" id="ok">${first && S.task ? 'Go inside' : 'Done'}</button><button class="link" id="dice">Surprise me</button></div>`);
     const redo = f => { LS.set('me', me); E.me(meOpt()); if (f) A.fx('pop'); cols(); press('kinds', me.kind); press('hats', me.hat); }, cols = () => { $('cols').innerHTML = COLORS[me.kind].map((c, i) => `<button data-v="${c}" style="--c:${c}" aria-label="colour ${i + 1}"></button>`).join(''); press('cols', me.color); }; cols(); press('kinds', me.kind); press('hats', me.hat);
@@ -56,12 +56,12 @@ const VIEW = {
     $('dice').onclick = () => { const r = a => a[Math.random() * a.length | 0]; me.kind = r(KINDS); me.color = r(COLORS[me.kind]); me.hat = r(HATS); redo(1); }; $('ok').onclick = () => { LS.set('met', true); first && S.task.trim() ? enter('poster') : show('street', 'cut'); };
   },
   poster() {
-    E.go('lobby', 'poster', E.room === 'lobby' ? 1300 : 0); A.room('lobby'); hang(); wallMinis(); document.title = 'Picking a film';
+    E.go('lobby', 'poster', E.room === 'lobby' ? 600 : 0); A.room('lobby'); hang(); wallMinis(); document.title = 'Picking a film';
     panel(`${steps(1)}<h2>What kind of film is it?</h2><div class="gen" id="gen">${GENRES.map(g => `<button data-v="${g.id}"><img src="img/${g.id}.jpg" alt="">${g.n}</button>`).join('')}</div><div class="row"><button class="link" id="tag">New tagline</button><button class="link" id="png">Save poster</button></div><div class="row foot"><button class="btn" id="ok">Hang the poster</button><button class="link" id="bk">Back outside</button></div>`);
     press('gen', S.genre); pick('gen', v => { S.genre = v; S.tag = 0; A.fx('whoosh'); hang(); press('gen', v); save(); }); $('tag').onclick = () => { S.tag++; A.fx('tap'); hang(); save(); }; $('png').onclick = savePNG; $('ok').onclick = () => { A.fx('pop'); show('counter', 'cut'); }; $('bk').onclick = () => show('street');
   },
   counter() {
-    E.go('lobby', 'counter', 1500); E.fullCounter(); const L = LEN;
+    E.go('lobby', 'counter', 600); E.fullCounter(); const L = LEN;
     panel(`${steps(2)}<h2>How long is it?</h2><div class="len" id="len">${L.map((l, i) => `<button data-v="${i}"><b>${l.n}</b><i>${l.d || ''}</i><span>${l.own ? `<em id="ownv">${S.own}</em> min` : l.m ? (l.parts ? '2 × ' : '') + l.m + ' min' : 'open'}</span></button>`).join('')}</div><input type="range" id="own" min="5" max="120" step="5" value="${S.own}" aria-label="Your own length in minutes" ${S.len === 6 ? '' : 'hidden'}>
     <h3>And to eat?</h3><div class="sn" id="sn">${SNACKS.map(s => `<button data-v="${s}"><img src="img/s-${s}.png" alt="">${s}</button>`).join('')}</div><p class="note">It disappears as the film goes on, so you can see the time without reading a clock.</p><div class="row foot"><button class="btn" id="ok">Get my ticket</button><button class="link" id="bk">Back to the poster</button></div>`);
     press('len', S.len); press('sn', S.snack); pick('len', v => { S.len = +v; A.fx('tap'); press('len', v); $('own').hidden = S.len !== 6; save(); }); $('own').oninput = e => { S.own = +e.target.value; $('ownv').textContent = S.own; save(); }; pick('sn', v => { S.snack = v; A.fx('pop'); E.snack(v); press('sn', v); save(); }); $('ok').onclick = () => { A.fx('pop'); show('ticket'); }; $('bk').onclick = () => show('poster', 'cut');
@@ -70,11 +70,11 @@ const VIEW = {
     sit(); E.film(S.genre, meOpt(), true); E.paused = false; E.stage.tex.sub('coming up'); 
     panel(`${steps(3)}<h2>Where do you want to sit?</h2><div class="seats" id="seats">${SEATS.map(s => `<button data-v="${s.id}"><img src="img/p-${s.id}.jpg" alt="">${s.n}</button>`).join('')}</div>${o.scenes ? `<label for="s1">First tiny step <span>(optional)</span></label><input id="s1" class="field" maxlength="60" autocomplete="off" placeholder="open the document" value="${esc(S.next)}">` : ''}
     <div class="tk" id="tk"><div class="m"><small>The Odd Hour, admit one</small><strong>${esc(S.task)}</strong><small>${G().n.toLowerCase()}, ${lenText()}, ${S.snack}</small></div><div class="s"><small>seat</small><b id="sno"></b></div></div><div class="row foot"><button class="btn" id="tear">Tear the ticket</button><button class="link" id="bk">Back to the counter</button></div>`);
-    const no = () => $('sno').textContent = 'ABCDEF'[SEATS.findIndex(s => s.id === S.seat)] + (S.task.length % 9 + 1); no(); press('seats', S.seat); pick('seats', v => { S.seat = v; A.fx('tap'); press('seats', v); no(); curtainless(); save(); }); $('bk').onclick = () => show('counter'); const curtainless = () => { sit(); frameUI(); };
-    $('tear').onclick = async () => { if (busy) return; S.next = $('s1')?.value.trim() || ''; A.wake(); A.play(true); A.fx('rip'); $('tk').classList.add('torn'); await wait(700); roll(); };
+    const no = () => $('sno').textContent = 'ABR'[SEATS.findIndex(s => s.id === S.seat)] + (S.task.length % 9 + 1); no(); press('seats', S.seat); pick('seats', v => { S.seat = v; A.fx('tap'); press('seats', v); no(); curtainless(); save(); }); $('bk').onclick = () => show('counter'); const curtainless = () => { sit(); frameUI(); };
+    $('tear').onclick = async () => { if (busy) return; S.next = $('s1')?.value.trim() || ''; A.wake(); A.play(true); A.fx('rip'); $('tk').classList.add('torn'); await wait(480); roll(); };
   },
   async film() {
-    panel(''); if (!S.run) return VIEW.ticket(); E.film(S.genre, meOpt(), true); E.paused = !!S.run.paused; if (!poster) hang(); if (S.run.kind === 'break') { S.seat0 ??= S.seat; } sit(); frameUI(true); hud(); tick(true); A.play(S.run.kind !== 'none' && !S.run.paused); wakeLock(); if (S.run.over) ask(); else stir();
+    panel(''); if (!S.run) return VIEW.ticket(); E.film(S.genre, meOpt(), true); E.paused = !!S.run.paused; if (!poster) hang(); sit(); frameUI(true); hud(); tick(true); A.play(S.run.kind !== 'none' && !S.run.paused); wakeLock(); if (S.run.over) ask(); else stir();
   },
   end() {
     E.go('lobby', 'sofa'); A.room('lobby'); E.eat(0); hang(); const m = Math.max(1, Math.round(S.secs / 60)), dn = S.scenes.filter(s => s.d).length; document.title = 'The end: ' + S.task;
@@ -92,7 +92,7 @@ const VIEW = {
 };
 const pick = (box, f) => $(box).onclick = e => { const b = e.target.closest('[data-v]'); if (b) { A.wake(); f(b.dataset.v); } };
 const lenText = () => { const l = LEN[S.len]; return l.own ? S.own + ' min' : l.m ? (l.parts ? '2 × ' : '') + l.m + ' min' : 'open-ended'; };
-async function enter(v, quick) { if (busy) return; busy = true; panel(''); A.fx('bell'); E.W.street.open(1); E.go('street', 'door', still.matches ? 0 : 1500); await wait(still.matches ? 0 : 1150); busy = false; if (quick) return roll(true); show(v); }
+async function enter(v, quick) { if (busy) return; busy = true; panel(''); A.fx('bell'); E.W.street.open(1); E.go('street', 'door', still.matches ? 0 : 900); await wait(still.matches ? 0 : 620); busy = false; if (quick) return roll(true); show(v); }
 function sit() { const s = seat(); E.W.hall.crowd = o.crowd; if (s.r === 'hall') E.W.hall.seat(s.c); E.go(s.r, s.c); A.room(s.r); }
 function fresh() { const k = S; S = { ...base, len: k.len, own: k.own, snack: k.snack, seat: k.seat, genre: k.genre }; poster = null; save(); }
 function stub() { const c = document.createElement('canvas'); c.width = 200; c.height = 300; c.getContext('2d').drawImage(poster, 0, 0, 200, 300); const w = LS.get('stubs', []); w.unshift({ task: S.task, genre: S.genre, min: Math.max(1, Math.round(S.secs / 60)), stars: S.stars, review: S.review.trim(), at: now(), img: c.toDataURL('image/jpeg', .78) }); LS.set('stubs', w.slice(0, 120)); }
@@ -101,14 +101,14 @@ async function savePNG() { const c = makePoster(1000), name = (S.task || 'poster
 /* ---------------- the film ---------------- */
 async function roll(quick) {
   const l = LEN[S.len]; S.secs = 0; S.full = false; S.coats = []; S.scenes = S.next ? [{ t: S.next, d: false }] : []; S.run = null; hang(); panel(''); const L = $('lead');
-  if (quick) { $('curtain').classList.add('shut'); await wait(still.matches ? 0 : 620); sit(); frameUI(true); E.screenOff(); await wait(100); $('curtain').classList.remove('shut'); }
-  busy = true; S.view = 'film'; document.body.dataset.view = 'film'; E.stage.tex.sub(''); L.hidden = false; for (const n of [3, 2, 1]) { L.innerHTML = `<span>${n}</span>`; A.fx('leader'); await wait(780); } L.hidden = true; busy = false;
+  if (quick) { $('curtain').classList.add('shut'); await wait(still.matches ? 0 : 210); sit(); frameUI(true); E.screenOff(); await wait(100); $('curtain').classList.remove('shut'); }
+  busy = true; S.view = 'film'; document.body.dataset.view = 'film'; E.stage.tex.sub(''); L.hidden = false; for (const n of [3, 2, 1]) { L.innerHTML = `<span>${n}</span>`; A.fx('leader'); await wait(560); } L.hidden = true; busy = false;
   S.run = { kind: S.len === 0 ? 'trailer' : l.m || l.own ? 'film' : 'open', start: now(), dur: (l.own ? S.own : l.m || 45) * 6e4, paused: null, part: 1, parts: l.parts || 1 }; checkAt = now(); show('film', 'cut');
 }
 const start = (kind, m, part = 1, parts = 1) => { S.run = { kind, start: now(), dur: m * 6e4, paused: null, part, parts }; checkAt = now(); };
 let lastQ = -1, checkAt = now();
 function hud() {
-  const r = S.run; if (!r) return; const br = r.kind === 'break'; $('names').innerHTML = SEATS.map(s => `<button data-v="${s.id}" aria-pressed="${s.id === S.seat}">${s.n}</button>`).join(''); $('names').scrollLeft = Math.max(0, $('names').querySelector('[aria-pressed=true]').offsetLeft - 90); $('pause').textContent = r.paused ? 'Play' : 'Pause'; $('coat').hidden = !o.coat; $('coat').textContent = 'Coat check' + (S.coats.length ? ` (${S.coats.length})` : ''); $('scn').hidden = !o.scenes; const left = S.scenes.filter(s => !s.d).length; $('scn').textContent = 'Scenes' + (left ? ` (${left})` : ''); $('leave').textContent = br ? 'Skip break' : 'Leave'; $('hud').classList.toggle('brk', br); $('brk').hidden = !br || !o.stretch;
+  const r = S.run; if (!r) return; const br = r.kind === 'break'; $('names').innerHTML = SEATS.map(s => `<button data-v="${s.id}" aria-pressed="${s.id === S.seat}">${s.n}</button>`).join(''); $('names').hidden = br; $('pause').textContent = r.paused ? 'Play' : 'Pause'; $('coat').hidden = !o.coat; $('coat').textContent = 'Coat check' + (S.coats.length ? ` (${S.coats.length})` : ''); $('scn').hidden = !o.scenes; const left = S.scenes.filter(s => !s.d).length; $('scn').textContent = 'Scenes' + (left ? ` (${left})` : ''); $('leave').textContent = br ? 'Skip break' : 'Leave'; $('hud').classList.toggle('brk', br); $('brk').hidden = !br || !o.stretch;
   const nx = S.scenes.find(s => !s.d); E.stage.tex.sub(o.subs ? r.paused ? '( paused )' : br ? 'Intermission' : nx ? nx.t : S.task : ''); document.title = (r.paused ? 'Paused: ' : br ? 'Intermission: ' : 'Now showing: ') + S.task; pipDraw();
 }
 const TIPS = ['Stand up. Roll your shoulders back ten times.', 'Drink some water. All of it, if you can.', 'Look at the furthest thing you can see.', 'Unclench your jaw. Drop your shoulders.', 'Walk to another room and back.', 'Stretch your arms up until something clicks.'];
@@ -125,11 +125,11 @@ function ask() {
   if (r.parts > r.part) return dlg('Intermission', `<p>${o.breakLen} minutes on the sofa. Your snack gets refilled.</p><div class="row"><button class="btn" data-a="brk">Go to the lobby</button><button class="link" data-a="p2">Skip it</button></div>`, true);
   dlg('Lights up', '<p>You sat through the whole thing.</p><div class="row"><button class="btn" data-a="fin">Roll the credits</button><button class="btn alt" data-a="more">10 more minutes</button><button class="btn alt" data-a="rest">Take a break first</button></div>', true);
 }
-function finish(early) { if (S.run && S.run.kind !== 'break' && !S.run.over) S.secs += el() / 1000; S.early = early && S.run?.kind !== 'open' && !S.full; S.run = null; S.stars = 0; S.review = ''; if (S.seat0) { S.seat = S.seat0; delete S.seat0; } unlock(); pip?.close(); close(); show('end'); }
+function finish(early) { if (S.run && S.run.kind !== 'break' && !S.run.over) S.secs += el() / 1000; S.early = early && S.run?.kind !== 'open' && !S.full; S.run = null; S.stars = 0; S.review = ''; unlock(); pip?.close(); close(); show('end'); }
 const resume = () => { close(); show('film'); };
 const ACT = {
-  stay25() { S.len = 2; start('film', 25); resume(); }, stay15() { S.len = 1; start('film', 15); resume(); }, fin() { finish(false); }, more() { start('film', 10); resume(); }, rest() { S.seat0 = S.seat; S.seat = 'sofa'; start('break', o.breakLen, 1, 2); resume(); },
-  brk() { const r = S.run; S.seat0 = S.seat; S.seat = 'sofa'; start('break', o.breakLen, r.part, r.parts); resume(); }, p2() { S.seat = S.seat0 || S.seat; delete S.seat0; start('film', LEN[S.len].own ? S.own : LEN[S.len].m || 25, 2, 2); resume(); }, early() { finish(true); }, x() { close(); }, home() { close(); unlock(); pip?.close(); S.run = null; show('street'); },
+  stay25() { S.len = 2; start('film', 25); resume(); }, stay15() { S.len = 1; start('film', 15); resume(); }, fin() { finish(false); }, more() { start('film', 10); resume(); }, rest() { start('break', o.breakLen, 1, 2); resume(); },
+  brk() { const r = S.run; start('break', o.breakLen, r.part, r.parts); resume(); }, p2() { start('film', LEN[S.len].own ? S.own : LEN[S.len].m || 25, 2, 2); resume(); }, early() { finish(true); }, x() { close(); }, home() { close(); unlock(); pip?.close(); S.run = null; show('street'); },
 };
 
 /* ---------------- dialogs ---------------- */
@@ -153,13 +153,13 @@ $('names').onclick = e => { const b = e.target.closest('[data-v]'); if (b) moveT
 const sw = (k, t, d) => `<label class="sw1"><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" role="switch" data-o="${k}" ${o[k] ? 'checked' : ''}></label>`, sel = (k, t, op) => `<label class="sw1"><span><b>${t}</b></span><select data-o="${k}">${op.map(q => `<option value="${q[0]}" ${String(o[k]) === String(q[0]) ? 'selected' : ''}>${q[1]}</option>`).join('')}</select></label>`, vol = (k, t) => `<label class="vol"><b>${t}</b><input type="range" min="0" max="1" step=".01" value="${V[k]}" data-vol="${k}"></label>`;
 function settings() {
   dlg('Settings', `<div class="set"><h3>Sound</h3>${vol('master', 'Everything')}${vol('music', 'Lofi band')}${vol('room', 'The room')}${vol('rain', 'Rain')}${vol('brown', 'Brown noise')}${sw('fx', 'Little sound effects')}
-  <h3>The night</h3>${sel('weather', 'Weather', [['rain', 'Rain'], ['snow', 'Snow'], ['fireflies', 'Fireflies'], ['clear', 'Clear sky']])}${sw('crowd', 'Other people in the hall', 'Quiet company while you work')}${sw('motion', 'Moving scenery', 'Off freezes everything around the film')}${sw('parallax', 'Camera follows the mouse')}${sw('glow', 'Soft glow', 'Off is lighter on older laptops')}
+  <h3>The night</h3>${sel('weather', 'Weather', [['rain', 'Rain'], ['snow', 'Snow'], ['fireflies', 'Fireflies'], ['clear', 'Clear sky']])}${sw('crowd', 'Other people in the hall', 'Quiet company while you work')}${sw('motion', 'Moving scenery', 'Off freezes everything around the film')}${sw('glow', 'Soft glow', 'Off is lighter on older laptops')}
   <h3>During the film</h3>${sel('time', 'Time left', [['min', 'Rough minutes'], ['clock', 'Exact clock'], ['none', 'Hidden']])}${sw('subs', 'Subtitles', 'Shows your task or next step on screen')}${sw('scenes', 'Scenes', 'Break the task into small steps')}${sw('coat', 'Coat check', 'Park stray thoughts')}${sel('usher', 'Usher checks on you', [[0, 'Never'], [5, 'Every 5 min'], [10, 'Every 10 min'], [15, 'Every 15 min']])}${sw('hide', 'Hide the buttons when I’m still')}${sw('awake', 'Keep the screen on')}${sw('notify', 'Notify me when it ends')}
   <h3>Breaks and wall</h3>${sel('breakLen', 'Intermission', [[3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']])}${sw('stretch', 'Stretch ideas in the break')}${sw('week', 'Show my week on the wall')}</div><div class="row"><button class="btn" data-a="x">Done</button>${S.view !== 'street' ? '<button class="link" data-a="home">Go back outside</button>' : ''}</div>`, false, false);
 }
 $('slip').addEventListener('input', e => { const v = e.target.dataset.vol; if (v) { V[v] = +e.target.value; const { fx, ...q } = V; LS.set('vol', q); A.wake(); A.mix(); } });
 $('slip').addEventListener('change', async e => { const k = e.target.dataset.o; if (!k) return; let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (['usher', 'breakLen'].includes(k)) v = +v; if (k === 'notify' && v) { v = 'Notification' in window && await Notification.requestPermission().catch(() => '') === 'granted'; e.target.checked = v; if (!v) say('Your browser said no to notifications'); } o[k] = v; LS.set('opt', o); apply(k); });
-function apply(k) { if (!k || k === 'weather') { E.W.street.setWeather(o.weather); E.W.roof.setWeather(o.weather); } E.bloomOn = o.glow; E.moving = o.motion && !still.matches; E.follow = o.parallax; E.W.hall.crowd = o.crowd; E.W.hall.folk.forEach(b => b.visible = o.crowd); if (k === 'awake') o.awake && S.view === 'film' ? wakeLock() : unlock(); checkAt = now(); if (S.view === 'film' && S.run) { hud(); tick(true); } }
+function apply(k) { if (!k || k === 'weather') { E.W.street.setWeather(o.weather); E.W.roof.setWeather(o.weather); } E.bloomOn = o.glow; E.moving = o.motion && !still.matches; E.W.hall.crowd = o.crowd; E.W.hall.folk.forEach(b => b.visible = o.crowd); if (k === 'awake') o.awake && S.view === 'film' ? wakeLock() : unlock(); checkAt = now(); if (S.view === 'film' && S.run) { hud(); tick(true); } }
 function topbar() { $('bSnd').innerHTML = ico(sound ? 'snd' : 'off'); $('bSnd').setAttribute('aria-label', sound ? 'Turn sound off' : 'Turn sound on'); $('bSet').innerHTML = ico('set'); $('bFull').innerHTML = ico('full'); $('bPip').innerHTML = ico('pip'); $('bPip').hidden = !(S.view === 'film' && 'documentPictureInPicture' in window && self === top); $('bFull').hidden = !document.fullscreenEnabled; }
 $('bSnd').onclick = () => { sound = !sound; LS.set('sound', sound); A.wake(); A.on(sound); topbar(); }; $('bSet').onclick = () => { A.wake(); settings(); }; $('bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => say('Fullscreen isn’t allowed here'));
 
@@ -169,14 +169,14 @@ function ping(t) { if (o.notify && document.hidden && 'Notification' in window &
 let pip; $('bPip').onclick = async () => { if (pip) return pip.close(); try { pip = await documentPictureInPicture.requestWindow({ width: 300, height: 150 }); } catch { return say('The pocket screen isn’t allowed here'); } const d = pip.document; d.head.innerHTML = '<style>body{margin:0;height:100vh;display:flex;gap:14px;align-items:center;padding:12px;box-sizing:border-box;background:#241a52;color:#fff3e2;font:600 17px/1.25 Fredoka,system-ui,sans-serif}img{height:100%;border-radius:8px}b{display:block;font-size:24px}button{margin-top:8px;border:0;border-radius:99px;padding:6px 16px;background:#e4566b;color:#fff;font:inherit;font-size:15px;cursor:pointer}div{min-width:0;overflow-wrap:anywhere}</style>'; d.body.innerHTML = '<img alt=""><div><b></b><span></span><br><button></button></div>'; d.querySelector('img').src = poster.toDataURL('image/jpeg', .7); d.querySelector('button').onclick = () => $('pause').click(); pip.addEventListener('pagehide', () => pip = null); pipDraw(); };
 function pipDraw() { if (!pip || !S.run) return; const d = pip.document; d.querySelector('b').textContent = clock(); d.querySelector('span').textContent = S.scenes.find(s => !s.d)?.t || S.task; d.querySelector('button').textContent = S.run.paused ? 'Play' : 'Pause'; }
 let idle; const stir = () => { if (document.body.classList.contains('idle')) { document.body.classList.remove('idle'); frameUI(); } clearTimeout(idle); if (o.hide && S.view === 'film') idle = setTimeout(() => { if (!D.open && S.view === 'film' && !S.run?.paused && !$('hud').matches(':focus-within') && S.run?.kind !== 'break') { document.body.classList.add('idle'); frameUI(); } }, 5000); }; ['pointermove', 'pointerdown', 'keydown'].forEach(k => addEventListener(k, stir));
-addEventListener('keydown', e => { if (S.view !== 'film' || D.open || !S.run || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && e.key === ' ') return; const i = SEATS.findIndex(s => s.id === S.seat); if (e.key === 'ArrowRight') moveTo(SEATS[(i + 1) % 6].id); if (e.key === 'ArrowLeft') moveTo(SEATS[(i + 5) % 6].id); if (e.key === ' ') { e.preventDefault(); $('pause').click(); } if (e.key === 'c' && o.coat) { e.preventDefault(); $('coat').click(); } if (e.key === 'd') { e.preventDefault(); $('drift').click(); } });
+addEventListener('keydown', e => { if (S.view !== 'film' || D.open || !S.run || S.run.kind === 'break' && e.key.startsWith('Arrow') || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && e.key === ' ') return; const i = SEATS.findIndex(s => s.id === S.seat); if (e.key === 'ArrowRight') moveTo(SEATS[(i + 1) % 3].id); if (e.key === 'ArrowLeft') moveTo(SEATS[(i + 2) % 3].id); if (e.key === ' ') { e.preventDefault(); $('pause').click(); } if (e.key === 'c' && o.coat) { e.preventDefault(); $('coat').click(); } if (e.key === 'd') { e.preventDefault(); $('drift').click(); } });
 addEventListener('resize', () => frameUI());
 
 /* ---------------- opening night ---------------- */
 (async () => {
   const c = $('stage'); try { const t = document.createElement('canvas'); if (!(t.getContext('webgl2'))) throw 0; } catch { $('load').innerHTML = '<p>This cinema needs WebGL, and your browser has it switched off. Try another browser, or turn on hardware acceleration.</p>'; return; }
   await Promise.race([Promise.all(['Fredoka', 'Titan One', 'Chango', 'Bowlby One', 'Creepster', 'Yellowtail', 'Audiowide', 'Rye', 'Bangers', 'Berkshire Swash'].map(f => document.fonts.load(`${f === 'Fredoka' ? 600 : 400} 40px "${f}"`)).concat(document.fonts.load('500 40px "Fredoka"'), document.fonts.load('600 40px "Nunito"'))), wait(5000)]).catch(() => { });
-  A = makeAudio(V); A.on(sound); E = makeEngine(c, {}); E.me(meOpt()); E.snack(S.snack); if (!GENRES.some(g => g.id === S.genre)) S.genre = 'horror'; apply(); document.body.dataset.view = S.view; if (S.view === 'film' && !S.run) S.view = 'ticket'; if (['poster', 'counter', 'ticket', 'film', 'end'].includes(S.view) && !S.task) S.view = 'street'; if (S.view === 'ticket' || S.view === 'counter') hang(); await show(S.view, 'cut'); frameUI(true); E.start(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 900); setInterval(tick, 1000); window.oddHour = { E, get S() { return S; }, show }; document.documentElement.dataset.ready = 1;
+  A = makeAudio(V); A.on(sound); E = makeEngine(c, {}); E.me(meOpt()); E.snack(S.snack); if (!GENRES.some(g => g.id === S.genre)) S.genre = 'horror'; if (!SEATS.some(q => q.id === S.seat)) S.seat = 'front'; apply(); document.body.dataset.view = S.view; if (S.view === 'film' && !S.run) S.view = 'ticket'; if (['poster', 'counter', 'ticket', 'film', 'end'].includes(S.view) && !S.task) S.view = 'street'; if (S.view === 'ticket' || S.view === 'counter') hang(); await show(S.view, 'cut'); frameUI(true); E.start(); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 900); setInterval(tick, 1000); window.oddHour = { E, get S() { return S; }, show }; document.documentElement.dataset.ready = 1;
   addEventListener('pointerdown', () => { A.wake(); if (S.view === 'film' && S.run && !S.run.paused && !S.run.over) { A.play(true); A.room(seat().r); } }, { once: true });
-  setTimeout(() => ['lobby', 'hall', 'booth', 'roof'].reduce((p, n) => p.then(() => { const g = E.W[n].g, v = g.visible; g.visible = true; const q = E.r.compileAsync(g, E.cam, E.scene).catch(() => { }); g.visible = v; return q; }), Promise.resolve()), 1200);
+  setTimeout(() => ['lobby', 'hall', 'roof'].reduce((p, n) => p.then(() => { const g = E.W[n].g, v = g.visible; g.visible = true; const q = E.r.compileAsync(g, E.cam, E.scene).catch(() => { }); g.visible = v; return q; }), Promise.resolve()), 1200);
 })();
