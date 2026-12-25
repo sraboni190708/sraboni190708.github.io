@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windowsill</title>
+<meta name="claude:search" content="Windowsill is a Markdown editor with an illustrated view behind the page: pink clouds, a moonlit lake, a rainy city, tea hills, snow, the sea, jellyfish, a ringed planet or lanterns. It has keyboard sounds, brown noise and a focus timer. You keep many notes in tabs, link and tag them, embed videos and pictures, and format from a toolbar that floats over selected text. Notes stay in the browser, with Markdown and zip import and export. A cosy writing app like Obsidian or Notion.">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="description" content="A quiet place to write. Pick a view, open a note. Everything stays in your browser.">
+<meta name="theme-color" content="#e98fb4">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/averia-serif-libre-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/vendor.js">
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<canvas id="air" aria-hidden="true"></canvas>
+
+<header id="top">
+  <button type="button" class="ib" id="b-notes" aria-label="Notes" title="Notes" aria-expanded="false"></button>
+  <div id="tabs" role="tablist" aria-label="Open notes"></div>
+  <button type="button" class="ib" id="b-find" aria-label="Find a note or a command" title="Find anything"></button>
+  <button type="button" class="ib" id="b-look" aria-label="Themes and settings" title="Themes and settings"></button>
+  <button type="button" class="ib" id="b-sound" aria-label="Sounds" title="Sounds"></button>
+  <button type="button" class="ib" id="b-timer" aria-label="Focus" title="Focus"></button>
+  <button type="button" class="ib" id="b-more" aria-label="More" title="More"></button>
+  <button type="button" class="ib" id="b-tabs" aria-label="Open notes" title="Open notes" aria-expanded="false"></button>
+</header>
+
+<div id="scrim" hidden></div>
+<aside id="drawer" aria-label="Notes" inert></aside>
+<aside id="tabside" aria-label="Open notes" inert></aside>
+
+<main id="scroll">
+  <article id="sheet">
+    <div id="crumb"></div>
+    <textarea id="title" rows="1" placeholder="Untitled" aria-label="Title" spellcheck="true" maxlength="140"></textarea>
+    <div id="editor"></div>
+    <section id="back" hidden></section>
+    <div id="goal" role="img" hidden></div>
+    <footer id="foot"><span id="count"></span><span id="saved"></span></footer>
+  </article>
+</main>
+
+<div id="dropzone" hidden><p>Drop notes, pictures or a zip</p></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<input type="file" id="f-pic" accept="image/*,audio/*,video/mp4,video/webm,application/pdf" multiple hidden>
+<input type="file" id="f-in" accept=".md,.markdown,.txt,.zip" multiple hidden>
+<input type="file" id="f-dir" webkitdirectory hidden>
+<input type="file" id="f-bg" accept="image/*" hidden>
+<div id="print"></div>
+<noscript>Windowsill needs JavaScript to run.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -44,6 +44,12 @@
           "name": "CTA Formatter",
           "href": "tools/cta-formatter/",
           "note": "Turns /cta blocks in a markdown post into styled HTML"
+        },
+        {
+          "name": "Windowsill",
+          "href": "tools/windowsill/",
+          "note": "A dreamy markdown notebook with a view",
+          "added": "2026-12-25"
         }
       ]
     },
