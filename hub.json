@@ -65,6 +65,19 @@
           "added": "2026-12-25"
         }
       ]
+    },
+    {
+      "id": "gifts",
+      "name": "Gifts",
+      "blurb": "Small things to make and send.",
+      "items": [
+        {
+          "name": "Pocketful",
+          "href": "pocketful/",
+          "note": "A tiny gift in a matchbox, sent as a link",
+          "added": "2026-12-25"
+        }
+      ]
     }
   ]
 }
