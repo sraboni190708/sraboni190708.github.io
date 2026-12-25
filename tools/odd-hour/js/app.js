@@ -74,7 +74,7 @@ const VIEW = {
     $('tear').onclick = async () => { if (busy) return; S.next = $('s1')?.value.trim() || ''; A.wake(); A.play(true); A.fx('rip'); $('tk').classList.add('torn'); await wait(700); roll(); };
   },
   async film() {
-    panel(''); if (!S.run) return VIEW.ticket(); E.film(S.genre, meOpt(), true); E.paused = !!S.run.paused; if (!poster) hang(); if (S.run.kind === 'break') { S.seat0 ??= S.seat; } sit(); frameUI(true); hud(); tick(true); A.play(S.run.kind !== 'none' && !S.run.paused); wakeLock(); if (S.run.over) ask();
+    panel(''); if (!S.run) return VIEW.ticket(); E.film(S.genre, meOpt(), true); E.paused = !!S.run.paused; if (!poster) hang(); if (S.run.kind === 'break') { S.seat0 ??= S.seat; } sit(); frameUI(true); hud(); tick(true); A.play(S.run.kind !== 'none' && !S.run.paused); wakeLock(); if (S.run.over) ask(); else stir();
   },
   end() {
     E.go('lobby', 'sofa'); A.room('lobby'); E.eat(0); hang(); const m = Math.max(1, Math.round(S.secs / 60)), dn = S.scenes.filter(s => s.d).length; document.title = 'The end: ' + S.task;
