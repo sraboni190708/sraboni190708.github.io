@@ -1,6 +1,7 @@
 // Where notes are kept. Normally in this browser (IndexedDB). When a folder is open
 // (see "a folder on the computer" below), notes are its files and edits go straight to them.
 // Settings always stay in the browser.
+import { GUIDE } from './starter.js';
 import { zipSync, unzipSync, strToU8, strFromU8 } from './vendor.js';
 
 const DB = 'windowsill', open = () => new Promise((ok, no) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => { q.result.createObjectStore('notes', { keyPath: 'id' }); q.result.createObjectStore('files', { keyPath: 'name' }); q.result.createObjectStore('kv'); }; q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); q.onblocked = () => no(new Error('blocked')); });
@@ -18,9 +19,15 @@ export async function load() {
   catch (e) { console.warn('Storage is unavailable', e); db = null; persistent = false; }
 }
 export const kv = { get: async k => db ? wrap(st('kv').get(k)).catch(() => undefined) : undefined, set: async (k, v) => { if (db) await wrap(st('kv', 'readwrite').put(v, k)).catch(e => console.warn(e)); } };
-export async function saveNote(n) { notes.set(n.id, n); if (repo) return repo.save(n); if (disk) return diskJob(() => saveDisk(n)); if (db) await wrap(st('notes', 'readwrite').put(n)); }
-export async function dropNote(id) { const n = notes.get(id); if (repo) return n && repo.drop(n); notes.delete(id); if (disk) return n?.path && diskJob(() => removeFile(n.path)); if (db) await wrap(st('notes', 'readwrite').delete(id)); }
-export async function readNote(id) { if (repo) return repo.read(id); if (disk) return notes.get(id); if (db) { const n = await wrap(st('notes').get(id)); n ? notes.set(id, n) : notes.delete(id); return n; } }
+// The welcome note is kept beside the notes, not among them: never a file in a folder, never sent to GitHub.
+const blankGuide = () => ({ id: 'guide', guide: true, folder: '', created: 0, updated: 0, ...GUIDE });
+export const guideEdited = n => n.body !== GUIDE.body || n.title !== GUIDE.title || !!n.folder;
+export async function addGuide(on, again) { if (!on) return void notes.delete('guide'); if (notes.has('guide') && !again) return notes.get('guide'); const g = await kv.get('guide'), n = blankGuide(); if (g && typeof g.body === 'string' && g.body.trim().length > 200) Object.assign(n, g); notes.set('guide', n); return n; }
+const saveGuide = n => { notes.set('guide', n); return kv.set('guide', guideEdited(n) || n.pinned ? { title: n.title, folder: n.folder, body: n.body, updated: n.updated, pinned: n.pinned } : null); };
+export const own = () => live().filter(n => !n.guide || guideEdited(n));
+export async function saveNote(n) { if (n.guide) return saveGuide(n); notes.set(n.id, n); if (repo) return repo.save(n); if (disk) return diskJob(() => saveDisk(n)); if (db) await wrap(st('notes', 'readwrite').put(n)); }
+export async function dropNote(id) { const n = notes.get(id); if (n?.guide) { notes.delete(id); return; } if (repo) return n && repo.drop(n); notes.delete(id); if (disk) return n?.path && diskJob(() => removeFile(n.path)); if (db) await wrap(st('notes', 'readwrite').delete(id)); }
+export async function readNote(id) { if (id === 'guide') return addGuide(true, true); if (repo) return repo.read(id); if (disk) return notes.get(id); if (db) { const n = await wrap(st('notes').get(id)); n ? notes.set(id, n) : notes.delete(id); return n; } }
 export async function askToKeep() { try { return await navigator.storage?.persist?.(); } catch { return false; } }
 
 // ---- names and folders
@@ -114,7 +121,7 @@ const extOf = p => (/\.(\w+)$/.exec(p)?.[1] || '').toLowerCase();
 export const SETUP = 'windowsill-setup.json';
 export async function zipAll(setup, { pictures = true, plain } = {}) {
   const out = {}, used = new Set(); if (setup) out[SETUP] = strToU8(setup);
-  for (const n of live()) { let p = pathOf(n), i = 2; while (used.has(p.toLowerCase())) p = `${pathOf(n)} ${i++}`; used.add(p.toLowerCase()); out[p + '.' + (n.ext || 'md')] = [strToU8(n.body), { ...(plain ? { level: 0 } : {}), mtime: new Date(Math.max(n.updated || 0, 315619200000)) }]; }
+  for (const n of own()) { let p = pathOf(n), i = 2; while (used.has(p.toLowerCase())) p = `${pathOf(n)} ${i++}`; used.add(p.toLowerCase()); out[p + '.' + (n.ext || 'md')] = [strToU8(n.body), { ...(plain ? { level: 0 } : {}), mtime: new Date(Math.max(n.updated || 0, 315619200000)) }]; }
   if (setup && plain) out[SETUP] = [out[SETUP], { level: 0 }];
   if (pictures) for (const f of [...files.values()].flatMap(f => [f, ...(f.twins || [])])) out[f.path || 'attachments/' + f.name] = [new Uint8Array(await (await blobOf(f)).arrayBuffer()), { level: 0 }];
   const z = zipSync(out); return plain ? z : new Blob([z], { type: 'application/zip' });
@@ -131,7 +138,7 @@ export async function importFiles(list) {
   const res = { added: [], same: 0, files: 0, skipped: 0, setup: null, at: new Map() }; // `at`: where each imported file ended up
   const sf = items.find(i => i.path.split('/').pop() === SETUP) || items.find(i => extOf(i.path) === 'json' && items.length === 1); if (sf) { items.splice(items.indexOf(sf), 1); try { const j = JSON.parse(sf.bytes ? strFromU8(sf.bytes) : await sf.file.text()); if (j?.app === 'windowsill') res.setup = j; else res.skipped++; } catch { res.skipped++; } }
   // Untouched welcome notes make room for the real ones
-  if (res.setup && items.length && live().every(n => n.starter)) for (const n of live()) await dropNote(n.id);
+  if (res.setup && items.length && live().every(n => n.starter || n.guide)) for (const n of live()) if (!n.guide) await dropNote(n.id);
   for (const it of items) {
     const ext = extOf(it.path), parts = it.path.split('/'), name = parts.pop();
     if (/^(md|markdown|txt)$/.test(ext)) {

@@ -20,12 +20,13 @@ const wantOf = n => S.pathOf(n) + '.' + (n.ext || 'md'), low = s => s.normalize(
 const place = (n, path) => { const [folder, name] = S.split(path), ext = /\.(\w+)$/.exec(name)[1]; Object.assign(n, { folder, title: name.slice(0, -ext.length - 1), ext }); };
 
 async function read() { state = { ...NEW(), ...await wrap(db.transaction('kv').objectStore('kv').get('state')) }; marks = new Map((await wrap(db.transaction('marks').objectStore('marks').getAll())).map(m => [m.id, m])); }
+const mine = () => [...S.notes.values()].filter(n => !n.guide); // everything but the welcome note, which stays in the browser
 const share = () => { for (const [id, m] of marks) { const n = S.notes.get(id); if (n && n.body === m.base) m.base = n.body; } };
 const listFiles = () => { const L = Object.entries(state.files).filter(([p]) => !S.MD.test(p)).map(([path, [sha]]) => ({ name: path.split('/').pop(), path, sha, blob: blobs.get(path)?.sha === sha ? blobs.get(path).blob : undefined })); for (const b of blobs.values()) if (b.fresh && !state.files[b.path]) L.push({ name: b.path.split('/').pop(), path: b.path, blob: b.blob }); S.indexFiles(L); };
 
 export async function openRepo(cfg, key, h, tell) {
   const next = await openDb(cfg.id), before = [db, api, marks, state]; db = next; api = github(cfg, key); hooks = h; await read();
-  try { if (!state.head) { S.usePlace(handle(cfg)); await sync(tell); } else { S.usePlace(handle(cfg)); for (const n of await wrap(db.transaction('notes').objectStore('notes').getAll())) S.notes.set(n.id, n); blobs.clear(); for (const b of await wrap(db.transaction('files').objectStore('files').getAll())) blobs.set(b.path, b); share(); listFiles(); for (const n of [...S.notes.values()]) if (n.trashed && Date.now() - n.trashed > 30 * 864e5) await drop(n); } }
+  try { if (!state.head) { S.usePlace(handle(cfg)); await sync(tell); } else { S.usePlace(handle(cfg)); for (const n of await wrap(db.transaction('notes').objectStore('notes').getAll())) S.notes.set(n.id, n); blobs.clear(); for (const b of await wrap(db.transaction('files').objectStore('files').getAll())) blobs.set(b.path, b); share(); listFiles(); for (const n of mine()) if (n.trashed && Date.now() - n.trashed > 30 * 864e5) await drop(n); } }
   catch (e) { next.close();[db, api, marks, state] = before; throw e; }
   return { daily: state.daily };
 }
@@ -40,7 +41,7 @@ async function fetchBlob(f) { const [sha] = state.files[f.path] || []; if (!sha)
 
 export const synced = () => state?.synced || 0, syncing = () => !!busy;
 // How many notes and files GitHub doesn't have yet
-export function unsent() { if (!state) return 0; let k = Object.keys(state.gone).length; for (const n of S.notes.values()) { const m = marks.get(n.id); if (n.trashed ? m : m ? m.base !== n.body || m.path !== wantOf(n) : !nothing(n)) k++; } for (const b of blobs.values()) if (b.fresh) k++; return k; }
+export function unsent() { if (!state) return 0; let k = Object.keys(state.gone).length; for (const n of mine()) { const m = marks.get(n.id); if (n.trashed ? m : m ? m.base !== n.body || m.path !== wantOf(n) : !nothing(n)) k++; } for (const b of blobs.values()) if (b.fresh) k++; return k; }
 
 export function sync(tell) { if (busy) return busy; const id = db.name, go = () => run(tell), p = (async () => navigator.locks ? navigator.locks.request('sync-' + id, go) : go())().finally(() => { if (busy === p) busy = null; }); return busy = p; }
 async function run(tell) {
@@ -70,7 +71,7 @@ async function pull(head, done, tell) {
   const mark = (n, path, sha, base, x) => { const m = { id: n.id, path, sha, mode: now[path]?.[1] || '100644', bom: x?.bom, crlf: x?.crlf, base }; marks.set(n.id, m); byPath.set(path, m); marked.add(n.id); return m; };
   // What we sent last time but never heard back about
   for (const [p, s] of Object.entries(state.sent)) if (now[p]?.[0] === s.sha) { const n = S.notes.get(s.id), old = marks.get(s.id); if (old) byPath.delete(old.path); if (n) mark(n, p, s.sha, s.body, s); else state.gone[p] = s.sha; } state.sent = {};
-  const lost = [...marks.values()].filter(m => !now[m.path]), fresh = new Map([...S.notes.values()].filter(n => !n.trashed && !marks.has(n.id) && !nothing(n)).map(n => [low(wantOf(n)), n]));
+  const lost = [...marks.values()].filter(m => !now[m.path]), fresh = new Map(mine().filter(n => !n.trashed && !marks.has(n.id) && !nothing(n)).map(n => [low(wantOf(n)), n]));
   for (const p in now) {
     if (!S.MD.test(p)) continue; const [sha] = now[p]; let m = byPath.get(p); if (m?.sha === sha) continue; if (m && !S.notes.has(m.id)) { marks.delete(m.id); marked.add(m.id); m = null; } if (state.gone[p] === sha) continue; delete state.gone[p];
     const mv = !m && lost.find(l => l.sha === sha && marks.get(l.id) === l); // moved or renamed on GitHub
@@ -80,7 +81,7 @@ async function pull(head, done, tell) {
     let id = S.uid(); while (S.notes.has(id)) id = S.uid(); const n = { id, body: x.body, created: first ? 0 : T, updated: first ? 0 : T }; place(n, p); S.notes.set(n.id, n); mark(n, p, sha, n.body, x); wrote.add(n.id); done.got.push(n);
   }
   for (const m of lost) { if (marks.get(m.id) !== m) continue; const n = S.notes.get(m.id); marks.delete(m.id); marked.add(m.id); if (n && !n.trashed && n.body === m.base && wantOf(n) === m.path) { S.notes.delete(n.id); cut.add(n.id); done.gone.push(n); } } // edited here since? then it goes back
-  for (const p in state.gone) if (!now[p]) delete state.gone[p]; const drops = []; for (const b of [...blobs.values()]) if (b.fresh && now[b.path]) { if (b.sent === now[b.path][0]) { b.sha = b.sent; delete b.fresh; delete b.sent; keepPics.push(b); continue; } const old = b.path.split('/').pop(); let k = 2, to; do to = b.path.replace(/(\.\w+)$/, `-${k++}$1`); while (now[to] || blobs.has(to)); const nw = to.split('/').pop(); for (const n of S.notes.values()) if (n.body !== marks.get(n.id)?.base && !n.trashed) { const z = n.body.split(old).join(nw).split(encodeURI(old)).join(encodeURI(nw)); if (z !== n.body) { n.body = z; wrote.add(n.id); } } blobs.delete(b.path); drops.push(b.path); b.path = to; blobs.set(to, b); keepPics.push(b); } else if (!b.fresh && now[b.path]?.[0] !== b.sha) { blobs.delete(b.path); drops.push(b.path); }
+  for (const p in state.gone) if (!now[p]) delete state.gone[p]; const drops = []; for (const b of [...blobs.values()]) if (b.fresh && now[b.path]) { if (b.sent === now[b.path][0]) { b.sha = b.sent; delete b.fresh; delete b.sent; keepPics.push(b); continue; } const old = b.path.split('/').pop(); let k = 2, to; do to = b.path.replace(/(\.\w+)$/, `-${k++}$1`); while (now[to] || blobs.has(to)); const nw = to.split('/').pop(); for (const n of mine()) if (n.body !== marks.get(n.id)?.base && !n.trashed) { const z = n.body.split(old).join(nw).split(encodeURI(old)).join(encodeURI(nw)); if (z !== n.body) { n.body = z; wrote.add(n.id); } } blobs.delete(b.path); drops.push(b.path); b.path = to; blobs.set(to, b); keepPics.push(b); } else if (!b.fresh && now[b.path]?.[0] !== b.sha) { blobs.delete(b.path); drops.push(b.path); }
   if (state.head) state.was = [[state.head, T], ...state.was].slice(0, 12); Object.assign(state, { head, tree, files: now });
   const saved = tx(['notes', 'marks', 'files', 'kv'], s => { for (const id of wrote) s('notes').put(S.notes.get(id)); for (const id of cut) s('notes').delete(id); for (const id of marked) marks.has(id) ? s('marks').put(marks.get(id)) : s('marks').delete(id); drops.forEach(p => s('files').delete(p)); keepPics.forEach(b => s('files').put(b)); keepState(s); });
   listFiles(); hooks.applied?.(done, [...wrote, ...cut]); await saved;
@@ -89,9 +90,9 @@ async function pull(head, done, tell) {
 // ---------------------------------------------------------------- save ours
 async function planned() {
   const out = new Map(), sent = {}, words = { Add: [], Update: [], Rename: [], Delete: [] }, own = new Map([...marks.values()].map(m => [low(m.path), m.id])), leaving = new Set(Object.keys(state.gone).map(low)), moved = [];
-  for (const n of S.notes.values()) { const m = marks.get(n.id); if (m && (n.trashed || m.path !== wantOf(n))) leaving.add(low(m.path)); } const taken = new Set(Object.keys(state.files).map(low).filter(p => !leaving.has(p)));
+  for (const n of mine()) { const m = marks.get(n.id); if (m && (n.trashed || m.path !== wantOf(n))) leaving.add(low(m.path)); } const taken = new Set(Object.keys(state.files).map(low).filter(p => !leaving.has(p)));
   const del = p => { if (state.files[p] && !out.has(p)) out.set(p, { path: p, mode: '100644', type: 'blob', sha: null }); }; for (const p in state.gone) { del(p); words.Delete.push(p.split('/').pop().replace(S.MD, '')); }
-  const L = [...S.notes.values()].map(n => ({ n, m: marks.get(n.id) })), binned = []; for (const { n, m } of L) if (n.trashed && m) { del(m.path); binned.push(n.id); words.Delete.push(n.title); }
+  const L = mine().map(n => ({ n, m: marks.get(n.id) })), binned = []; for (const { n, m } of L) if (n.trashed && m) { del(m.path); binned.push(n.id); words.Delete.push(n.title); }
   for (const { n, m } of L) {
     if (n.trashed || (!m && nothing(n)) || (m && m.path === wantOf(n) && m.base === n.body)) continue; const same = m && low(m.path) === low(wantOf(n)); let i = 2; const t = n.title.replace(/ \d+$/, ''); while (!same && (taken.has(low(wantOf(n))) || (own.has(low(wantOf(n))) && own.get(low(wantOf(n))) !== n.id && !leaving.has(low(wantOf(n)))))) { n.title = `${t} ${i++}`; if (!moved.includes(n)) moved.push(n); }
     const p = wantOf(n), body = n.body, content = encode(body, m); taken.add(low(p)); if (m && m.path !== p) del(m.path); sent[p] = { id: n.id, body, bom: m?.bom, crlf: m?.crlf, sha: await shaOf(content) }; out.set(p, { path: p, mode: m?.mode || '100644', type: 'blob', content }); words[!m ? 'Add' : m.path !== p ? 'Rename' : 'Update'].push(n.title);

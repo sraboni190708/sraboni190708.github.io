@@ -1,30 +1,118 @@
-// The notes a new visitor finds. Safe to delete.
+// The notes a new visitor finds.
 const pad = x => String(x).padStart(2, '0'), d = new Date(), day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const STARTER = [
-  { title: 'Welcome to your windowsill', folder: '', body: `Pull up a chair. This is a real note, so change anything you like.
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform), C = MAC ? '⌘' : 'Ctrl', A = MAC ? '⌥' : 'Alt', T = '```';
+// The welcome note is the manual. It lives apart from everyone's own notes, so it can be changed, put away and reset freely.
+export const GUIDE = { title: 'Welcome to your windowsill', body: `Pull up a chair. This is a real note, and you can’t break it. Scribble on it, or delete the lot. Once you change something, **Reset this note** shows up at the bottom. If you throw it away, **Welcome note** in the ••• menu brings it back.
 
-Select some words and a small toolbar floats up. Type \`/\` for headings, tables, pictures and more. The Markdown symbols hide themselves until your cursor comes near, so you get **bold**, *italics* and ==highlights== without the clutter.
+![The view on an easy day](img/welcome.webp)
 
-![The view on an easy day](seaside.png)
+> [!tip] Three things to know first
+> Type \`/\` on a new line to add anything.
+> Select some words to format them.
+> Press **${C} K** to find anything, even words inside your notes.
 
-## Try these
+## Try it right here
 
 - [x] Open this note
-- [ ] Pick a theme with the little landscape button, up top
-- [ ] Turn on keyboard sounds or a focus timer, in the same place
-- [ ] Type \`[[\` to link a note, like [[Sunday reset]]
-- [ ] Paste a YouTube or Spotify link on an empty line
-- [ ] Give something a tag, like #slow-mornings
+- [ ] Tick this box
+- [ ] Select **these words** and pick a format
+- [ ] Click into the table below and change a cell
+- [ ] Change the theme with the little landscape button, up top
 
-> [!note] Where your notes live
-> Inside this browser, on this device. Closing the tab is fine. **Import and export**, in the notes panel, explains what isn’t, and saves a copy of everything.
+## Writing
+
+It’s all Markdown, but the symbols hide until your cursor comes near. You can type them, or never think about them and use \`/\` instead.
+
+| Type this | You get |
+| --- | --- |
+| \`#\` up to \`######\` | Headings, from big to small |
+| \`-\` or \`1.\` | A list. Tab moves a line in, Shift Tab moves it out |
+| \`- [ ]\` | A to-do |
+| \`>\` | A quote |
+| \`> [!note]\` | A coloured box, like the one up there. Try tip or warning, too |
+| \`**bold**\` and \`*italic*\` | **bold** and *italic* |
+| \`==highlight==\` | ==highlight== |
+| \`~~crossed out~~\` | ~~crossed out~~ |
+| \`---\` | A divider, drawn to match your theme |
+| \`/date\` or \`/time\` | Today’s date, or the time |
+
+Three backticks make a code block, with colours and a copy button:
+
+${T}js
+const today = 'a good day to write'
+${T}
+
+## Pictures, music and links
+
+- Paste or drop a picture anywhere. Drag its edge to resize it.
+- Paste a link from YouTube, Spotify, SoundCloud, Apple Music, Vimeo, Loom, Figma, CodePen, Pinterest or Google Docs on an empty line, and it opens right in the note.
+- Type \`[[\` to link to another note. \`![[Name of a note]]\` shows that whole note inside this one.
+- Write \`#ideas\` anywhere to tag a note. Search for \`#\` to see every tag.
+- Want a date, a status or anything else at the top? Choose **Add properties** in the ••• menu.
+
+---
+
+## Finding things
+
+- **${C} K** searches the names of your notes and everything in them, with the words in any order. It runs commands as well, so try typing “theme” or “export”.
+- **${C} F** finds words in the note you’re in, and **${MAC ? '⌘ ⌥ F' : 'Ctrl H'}** replaces them. The \`.*\` button turns on regular expressions, and \`$1\` or \`$<name>\` bring back what you matched.
+- The panel button, top left, has your folders, tags, calendar and bin. Notes stay in the bin for 30 days.
+- Your open notes wait beside the page as bookmarks. If you’d like tabs, books or a pile of paper, change it in settings, under **Page**.
+
+## Every day
+
+- **Daily notes:** press **${A} D**, or pick a day in the calendar. You can choose their folder and a note to start from under **Daily**.
+- **Inbox:** press **${A} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
+- **Focus:** there’s a timer, a way to fade everything but your paragraph, and an “only forwards” mode for messy first drafts.
+
+## Make it yours
+
+The landscape button, up top, opens your settings.
+
+- **Theme:** every theme comes with its own window, bullets, dividers and sound. Use your own photo if you’d rather, change the colours, or write on dots or a grid.
+- **Page:** the font, the text size, and how your open notes look.
+- **Sound:** rain, waves, brown noise and more, mixed the way you like, and keyboard sounds from creamy to typewriter.
+
+A few extras start switched off, under **Page**, then **Advanced**:
+
+- **Templates** puts your own notes in the \`/\` menu.
+- **Word goals** gives any note a target and a quiet progress bar.
+- **Replace in all notes** does what it says, with a preview and an undo.
+
+---
+
+## Where your notes live
+
+> [!warning] In this browser, on this device
+> Closing the tab is fine, and it all saves by itself. Clearing your browser’s data for this site is not fine. That would take your notes with it.
+
+So keep a copy somewhere else. **Import and export**, at the bottom of the notes panel, can:
+
+- save everything as one file, theme and settings included
+- turn it all into a code you can paste into another browser
+- open a folder on your computer, and save straight to the files in it
+- sync with a GitHub repository, with the steps written out
+
+## On a phone
+
+Swipe right for your notes and left for the ones you have open. Add this page to your home screen and it opens like an app, even without internet.
+
+## Shortcuts
 
 | When you want to | Press |
 | --- | --- |
-| Find a note or a command | Ctrl or ⌘ + K |
-| Start a new note | Alt or ⌥ + N |
-| Tick off a to-do | Ctrl or ⌘ + Enter |
-` },
+| Find a note or a command | ${C} K |
+| Start a new note | ${A} N |
+| Open today’s note | ${A} D |
+| Drop a line in your inbox | ${A} I |
+| Put this note away | ${A} W |
+| Jump to an open note | ${A} 1 to 9 |
+| Show or hide the notes panel | ${C} \\ |
+| Tick off a to-do | ${C} Enter |
+
+That’s everything. Now make a mess of this page.
+` };
+export const STARTER = [
   { title: 'Sunday reset', folder: 'Home', body: `---
 tags: [slow-mornings, home]
 date: ${day}
