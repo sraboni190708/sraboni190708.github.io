@@ -1,8 +1,8 @@
-import { makeScene, TABLES, LININGS, liningCanvas, PAPERS, WRAPS, TRAY } from './scene.js?v=12251402';
-import { THINGS, TINTS, INK, HEART } from './things.js?v=12251402';
-import { ARTS, PALS, FONTS, STYLES } from './cover.js?v=12251402';
-import { makeSound, TUNES } from './sound.js?v=12251402';
-import { pack, unpack, LIMIT } from './code.js?v=12251402';
+import { makeScene, TABLES, LININGS, liningCanvas, PAPERS, WRAPS, TRAY } from './scene.js?v=12251422';
+import { THINGS, TINTS, INK, HEART } from './things.js?v=12251422';
+import { ARTS, PALS, FONTS, STYLES } from './cover.js?v=12251422';
+import { makeSound, TUNES } from './sound.js?v=12251422';
+import { pack, unpack, LIMIT } from './code.js?v=12251422';
 const $ = (q, e = document) => e.querySelector(q), P = Math.PI, id = s => THINGS.findIndex(t => t.id === s), ui = $('#ui'), over = $('#over'), stage = $('#stage'), clone = g => structuredClone(g), wide = () => innerWidth >= 900 || (innerWidth >= 640 && innerWidth > innerHeight * 1.3);
 const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) if (n.startsWith('on')) e[n] = v; else if (n === 'class') e.className = v; else if (n === 'style') e.style.cssText = v; else if (n in e && typeof v !== 'string') e[n] = v; else if (v != null && v !== false) e.setAttribute(n, v); e.append(...k.flat().filter(x => x != null && x !== false)); return e; };
 const save = (k, v) => { try { localStorage.setItem('pocketful-' + k, JSON.stringify(v)); } catch { } }, load = k => { try { return JSON.parse(localStorage.getItem('pocketful-' + k)); } catch { return null; } };
@@ -92,4 +92,4 @@ function route() { const h = location.hash.slice(1); shut(); card = null; docume
 $('#home').onclick = e => { e.preventDefault(); if (busy) return; history.pushState(null, '', location.pathname); route(); };
 function plain() { show('gift'); let q; const h = location.hash.slice(1); try { q = clean(unpack(h)); } catch { } ui.replaceChildren(el('div', { class: 'plain' }, el('h1', {}, q ? (q.to ? `For ${q.to}` : 'For you') : 'Pocketful'), el('p', {}, "This browser can't draw the matchbox" + (q ? ', but here is everything inside it.' : '. Try opening it in Chrome, Safari or Firefox.')), ...(q ? [...q.items.map(i => el('p', {}, el('b', {}, THINGS[i.k].n + ': '), i.t || '(no message)')), q.note && el('p', { style: 'white-space:pre-wrap' }, q.note), q.from && el('p', {}, 'From ' + q.from)].filter(Boolean) : []))); }
 try { E = makeScene(stage); } catch (e) { console.info(e.message); plain(); }
-if (E) { await document.fonts.load("20px 'Gochi Hand'").catch(() => { }); addEventListener('resize', () => panes()); addEventListener('hashchange', () => { if (E.held()) return location.reload(); route(); }); E.motion(mo); route(); E.start(); window.__p = { E, get g() { return g; }, link: () => link() }; }
+if (E) { await Promise.all(["20px 'Gochi Hand'", "italic 24px 'Yeseva One'"].map(f => document.fonts.load(f))).catch(() => { }); addEventListener('resize', () => panes()); addEventListener('hashchange', () => { if (E.held()) return location.reload(); route(); }); E.motion(mo); route(); E.start(); window.__p = { E, get g() { return g; }, link: () => link() }; }
