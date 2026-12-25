@@ -27,8 +27,8 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 ::selection{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .i,svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #b-more .i,.dots .i{stroke-width:3.2}
-#view,#air{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#view{transition:opacity .7s;object-fit:cover}
+#view,#air,#window{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#view,#window{transition:opacity .7s;object-fit:cover}
 
 /* ---------- top bar */
 #top{position:fixed;inset:0 0 auto;height:var(--top);display:flex;align-items:center;gap:6px;padding:8px 12px;z-index:20;color:var(--chrome);transition:opacity .5s}
@@ -76,6 +76,8 @@ body.typing #top{opacity:.28}
 #sill,#shelf{display:none}
 .sw-books #sill{display:block;position:fixed;inset:auto 0 0;height:18px;background:linear-gradient(color-mix(in srgb,var(--sheet) 92%,#fff),color-mix(in srgb,var(--sheet) 82%,var(--accent)));box-shadow:0 -1px 0 color-mix(in srgb,var(--sheet) 60%,#fff),0 -10px 26px -8px rgba(20,10,30,.35)}
 .sw-books #shelf{display:flex;position:fixed;bottom:18px;z-index:6;align-items:flex-end;justify-content:center;gap:3px;padding:0 14px;pointer-events:none}#shelf>*{pointer-events:auto}
+/* with a window, the books stand on its own sill */
+.framed.sw-books #sill{display:none}.framed.sw-books #shelf{bottom:26px}
 #shelf .tab{width:var(--bw);height:var(--bh);max-height:42vh;flex-direction:column;background:linear-gradient(90deg,rgba(0,0,0,.2),transparent 22% 76%,rgba(0,0,0,.14)),linear-gradient(transparent 9px,rgba(255,255,255,.42) 9px 11px,transparent 11px calc(100% - 13px),rgba(255,255,255,.42) calc(100% - 13px) calc(100% - 11px),transparent 0),var(--c);color:var(--sheet);border-radius:4px 4px 2px 2px;box-shadow:0 2px 8px rgba(20,10,30,.35);transition:transform .22s cubic-bezier(.3,.8,.3,1)}
 #shelf .tab>button:first-child{flex:1;width:100%;min-height:0;writing-mode:vertical-rl;display:flex;align-items:center;padding:21px 0 19px;font:700 15.500px/1 var(--read);overflow:hidden}#shelf .tab span{max-height:100%}
 #shelf .tab:hover{transform:translateY(-10px)}#shelf .tab.on{transform:translateY(-20px)}#shelf .tab.on::after{content:"";position:absolute;left:50%;bottom:-20px;width:8px;height:22px;margin-left:-4px;background:var(--mark);clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}
