@@ -125,7 +125,7 @@ body.noview #sheet{margin-top:0;box-shadow:none;border-radius:0;background:none}
 .cm-editor .cm-selectionBackground,.cm-editor.cm-focused>.cm-scroller>.cm-selectionLayer .cm-selectionBackground{background:color-mix(in srgb,var(--accent) 21%,transparent);border-radius:3px}
 /* the highlight lies over the writing, so callouts, code and pictures with a colour of their own can't hide it */
 .cm-editor .cm-scroller>.cm-selectionLayer{z-index:2!important;pointer-events:none}
-.cm-editor .cm-placeholder{color:color-mix(in srgb,var(--muted) 72%,transparent);font-style:italic}
+.cm-editor .cm-placeholder{display:inline;vertical-align:baseline;color:color-mix(in srgb,var(--muted) 72%,transparent);font-style:italic}
 .cm-editor .cm-line.cm-blank{line-height:1.02}.cm-editor .cm-line.cm-blank.cm-cb{line-height:1.6}
 .cm-m{color:color-mix(in srgb,var(--accent) 52%,var(--sheet));font-weight:400}
 .cm-h{font-weight:700;line-height:1.24;letter-spacing:-.008em}

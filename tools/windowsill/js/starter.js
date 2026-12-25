@@ -85,15 +85,18 @@ A few extras start switched off, under **Page**, then **Advanced**:
 
 ## Where your notes live
 
-> [!warning] In this browser, on this device
-> Closing the tab is fine, and it all saves by itself. Clearing your browser’s data for this site is not fine. That would take your notes with it.
+You choose. Press the name at the top of the notes panel to switch between them:
 
-So keep a copy somewhere else. **Import and export**, at the bottom of the notes panel, can:
+- **This browser** is where you start. Everything saves by itself, and nothing leaves your device.
+- **A folder on your computer.** Choose **Open a folder**, and every edit saves straight to the real files. An Obsidian vault works, too. You’ll need Chrome, Edge or Opera for this one.
+- **A GitHub repository.** Choose **Sync with GitHub** and follow the steps. It syncs every 5 minutes, and **${C} S** syncs right away.
 
-- save everything as one file, theme and settings included
-- turn it all into a code you can paste into another browser
-- open a folder on your computer, and save straight to the files in it
-- sync with a GitHub repository, with the steps written out
+The line at the bottom of the page always says where your note is saved. Done with a folder or repository? **Remove from this list** makes the app forget it, and your files stay where they are.
+
+> [!warning] If your notes are only in this browser
+> Closing the tab is fine. Clearing your browser’s data for this site is not. That would take your notes with it, so keep a copy somewhere else.
+
+**Import and export**, at the bottom of the notes panel, saves everything as one file, theme and settings included. It can also turn it all into a code to paste into another browser.
 
 ## On a phone
 
@@ -113,6 +116,7 @@ Swipe right for your notes and left for the ones you have open. Add this page to
 | Bold or italic | ${C} B or ${C} I |
 | Link the selected words | ${C} K |
 | Jump to an open note | ${A} 1 to 9 |
+| Save, and sync with GitHub | ${C} S |
 | Show or hide the notes panel | ${C} \\ |
 | Check off a to-do | ${C} Enter |
 
