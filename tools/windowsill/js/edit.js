@@ -2,6 +2,7 @@
 import { EditorState, EditorView, EditorSelection, Prec, keymap, drawSelection, dropCursor, placeholder, history, historyKeymap, defaultKeymap, indentMore, indentLess, autocompletion, acceptCompletion, completionStatus, startCompletion, closeBrackets, closeBracketsKeymap, search, searchKeymap, markdown, markdownLanguage, markdownKeymap, insertNewlineContinueMarkupCommand, indentUnit, LanguageDescription, javascriptLanguage, jsxLanguage, typescriptLanguage, cssLanguage, htmlLanguage, pythonLanguage, syntaxTree, TurndownService, gfm } from './vendor.js';
 import { livePreview, extraSyntax, frontRange } from './live.js';
 import { autoEmbeds } from './embeds.js';
+import { shift, back, leave, recount, itemAt } from './lists.js';
 
 export const P = { // icon paths, 24px grid, stroked
   text: 'M5 6h14M12 6v13', h1: 'M4 5v14M12 5v14M4 12h8M17 10l3-2v11', h2: 'M4 5v14M11 5v14M4 12h7M15.500 10.500a2.500 2.500 0 1 1 4.500 1.500l-4.500 7H21', h3: 'M4 5v14M11 5v14M4 12h7M15.500 9H20l-3 4a3 3 0 1 1-2 5', list: 'M9 6h11M9 12h11M9 18h11M4.500 6v.1M4.500 12v.1M4.500 18v.1', num: 'M10 6h10M10 12h10M10 18h10M4 5l1.500-1v5M4 14.500a1.300 1.300 0 1 1 2.200 1L4 18.500h2.700', todo: 'M4 5h6v6H4zM4 15.500l2 2 4-4M14 8h6M14 17h6', quote: 'M5 17c3-1 4-3 4-6V7H4v5h4M15 17c3-1 4-3 4-6V7h-5v5h4', callout: 'M4 5h16v11H11l-4 4v-4H4zM12 8.500v3M12 13.500v.1', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5', table: 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14', line: 'M4 12h16', image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9v.1', embed: 'M4 5h16v14H4zM10 9l5 3-5 3z', note: 'M6 3h8l4 4v14H6zM14 3v4h4', date: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', time: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7.500V12l3 2', props: 'M4 7h4M12 7h8M4 12h4M12 12h8M4 17h4M12 17h8', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', hl: 'M4 20h7M8 16l-2-2 9-10 5 4-9 9zM8 16l-2 2', tag: 'M4 4h8l8 8-8 8-8-8zM8 8v.1',
@@ -78,8 +79,12 @@ export function writing(app) {
   const L = [['javascript', ['js', 'jsx', 'node', 'json'], jsxLanguage], ['typescript', ['ts', 'tsx'], typescriptLanguage], ['css', ['scss'], cssLanguage], ['html', ['xml', 'svg'], htmlLanguage], ['python', ['py'], pythonLanguage]];
   const codeLanguages = info => { const k = info.trim().split(/\s/)[0].toLowerCase(); const f = L.find(l => l[0] === k || l[1].includes(k)); return f ? f[2] : null; };
 
+  const more = insertNewlineContinueMarkupCommand({ nonTightLists: false });
+  // Markdown takes a line that touches a table as one more row, so words typed there get a line of space first
+  const apart = EditorState.transactionFilter.of(tr => { if (!tr.docChanged || !tr.isUserEvent('input')) return tr; const D = tr.startState.doc; let at = -1; tr.changes.iterChanges((a, b, c, d, ins) => { const l = D.lineAt(a); if (at < 0 && a === b && !l.text.trim() && l.number > 1 && ins.lines === 1 && /[^\s|]/.test(ins.toString()[0] || ' ') && D.line(l.number - 1).text.includes('|')) { for (let n = syntaxTree(tr.startState).resolveInner(D.line(l.number - 1).from, 1); n; n = n.parent) if (n.name === 'Table') at = l.from; } }); return at < 0 ? tr : [tr, { changes: { from: at, insert: '\n' }, sequential: true }]; });
+
   return [
-    history({ minDepth: 400 }), drawSelection({ cursorBlinkRate: 1100 }), dropCursor(), EditorView.lineWrapping, indentUnit.of('    '), EditorState.allowMultipleSelections.of(true),
+    apart, history({ minDepth: 400 }), drawSelection({ cursorBlinkRate: 1100 }), dropCursor(), EditorView.lineWrapping, indentUnit.of('    '), EditorState.allowMultipleSelections.of(true),
     markdown({ base: markdownLanguage, codeLanguages, extensions: [extraSyntax], addKeymap: false, completeHTMLTags: false }),
     markdownLanguage.data.of({ closeBrackets: { brackets: ['(', '[', '{', '"'] } }), closeBrackets(), wrapKeys,
     autocompletion({ override: [slash, wiki, tag], icons: false, defaultKeymap: true, maxRenderedOptions: 40, activateOnTypingDelay: 40, addToOptions: [{ render: c => { const s = document.createElement('span'); s.className = 'oi'; s.innerHTML = icon(c.ic); return s; }, position: 10 }] }),
@@ -87,15 +92,15 @@ export function writing(app) {
     EditorView.contentAttributes.of({ 'aria-label': 'Note', autocorrect: 'on', autocapitalize: 'sentences' }),
     EditorView.domEventHandlers({ paste, drop(e) { if (e.dataTransfer?.files.length) { e.preventDefault(); return true; } return false; } }),
     Prec.high(keymap.of([
-      { key: 'Enter', run: v => { const r = v.state.selection.main; if (!r.empty || completionStatus(v.state) === 'active') return false; const l = v.state.doc.lineAt(r.head), m = /^(\s*)([-*+]|\d+[.)])\s+(\[[ xX]\]\s*)?$/.exec(l.text); if (!m || r.head !== l.to) return false; if (m[1]) return indentLess(v); v.dispatch({ changes: { from: l.from, to: l.to }, userEvent: 'input' }); return true; } }, // an empty item steps back out of the list
+      { key: 'Enter', run: v => completionStatus(v.state) !== 'active' && (leave(v) || (itemAt(v.state, v.state.selection.main.head) && more(v) && (recount(v), true))) }, { key: 'Backspace', run: back },
       { key: 'Mod-b', run: toggle('**') }, { key: 'Mod-i', run: toggle('*') }, { key: 'Mod-Shift-x', run: toggle('~~') }, { key: 'Mod-Shift-h', run: toggle('==') }, { key: 'Mod-e', run: toggle('`') },
       { key: 'Mod-k', run: v => { if (v.state.selection.main.empty) return false; app.askLink(); return true; } },
       { key: 'Mod-Enter', run: v => { const l = v.state.doc.lineAt(v.state.selection.main.head), m = /^(\s*[-*+]\s+\[)([ xX])\]/.exec(l.text); if (!m) { setBlock(v, 'todo'); return true; } v.dispatch({ changes: { from: l.from + m[1].length, to: l.from + m[1].length + 1, insert: m[2] === ' ' ? 'x' : ' ' } }); return true; } },
       ...['text', 'h1', 'h2', 'h3'].map((b, i) => ({ key: 'Mod-Alt-' + i, run: v => { setBlock(v, b); return true; } })),
-      { key: 'Tab', run: v => completionStatus(v.state) === 'active' ? acceptCompletion(v) : /^\s*([-*+]|\d+[.)])\s/.test(v.state.doc.lineAt(v.state.selection.main.head).text) || !v.state.selection.main.empty ? indentMore(v) : (insertText(v, '    '), true), shift: indentLess },
+      { key: 'Tab', run: v => completionStatus(v.state) === 'active' ? acceptCompletion(v) : shift(v, 1) || (v.state.selection.main.empty ? (insertText(v, '    '), true) : indentMore(v)), shift: v => shift(v, -1) || indentLess(v) },
       { key: 'ArrowUp', run: v => { const r = v.state.selection.main; if (!r.empty || completionStatus(v.state) === 'active') return false; const top = v.state.doc.lineAt(r.head).number === 1 && v.coordsAtPos(r.head)?.top - v.coordsAtPos(0)?.top < 4; if (top) { app.focusTitle(); return true; } return false; } },
     ])),
-    keymap.of([...closeBracketsKeymap, { key: 'Enter', run: insertNewlineContinueMarkupCommand({ nonTightLists: false }) }, ...markdownKeymap, ...searchKeymap.filter(k => k.key !== 'Mod-d' && k.key !== 'Mod-Alt-g'), ...historyKeymap, ...defaultKeymap.filter(k => !/^(Mod-Enter|Alt-l|Mod-i|Mod-Alt-\\)$/.test(k.key))]),
+    keymap.of([...closeBracketsKeymap, { key: 'Enter', run: more }, ...markdownKeymap, ...searchKeymap.filter(k => k.key !== 'Mod-d' && k.key !== 'Mod-Alt-g'), ...historyKeymap, ...defaultKeymap.filter(k => !/^(Mod-Enter|Alt-l|Mod-i|Mod-Alt-\\)$/.test(k.key))]),
   ];
 }
 
