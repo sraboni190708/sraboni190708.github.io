@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/averia-serif-libre-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<script>/* wear the last theme from the first frame, so a dark room never flashes pink */try{const l=JSON.parse(localStorage.getItem("windowsill-look")),r=document.documentElement;for(const k in l.ui)r.style.setProperty("--"+k,l.ui[k]);r.style.setProperty("--read",l.font);r.style.setProperty("--size",l.size+"px");r.classList.toggle("dark",l.dark);r.style.colorScheme=l.dark?"dark":"light";document.querySelector("meta[name=theme-color]").content=l.ui.sheet}catch(e){}</script>
 <link rel="modulepreload" href="js/vendor.js">
 </head>
 <body>
