@@ -67,17 +67,18 @@ export const SCENES = {
     paint(c, w, h) {
       const r = rng(11), u = Math.min(w, 1500);
       sky(c, w, h, [[0, '#e98fb4'], [.28, '#f7acb9'], [.55, '#ffcdbb'], [.8, '#ffe6cd'], [1, '#fff1dd']]);
-      const sx = w * .74, sy = h * .27; glow(c, sx, sy, u * .5, '#fff3cf', .95); disc(c, sx, sy, u * .034, '#fffbe9');
+      const sx = w * (w < 700 ? .74 : .915), sy = h * (w < 700 ? .27 : .24); // on wide screens the page covers the middle, so the good parts sit at the sides
+      glow(c, sx, sy, u * .5, '#fff3cf', .95); disc(c, sx, sy, u * .034, '#fffbe9');
       c.save(); c.globalAlpha = .5; for (let i = 0; i < 9; i++) { c.fillStyle = grad(c, 0, 0, w, 0, [[0, 'rgba(255,255,255,0)'], [.5, 'rgba(255,245,240,.7)'], [1, 'rgba(255,255,255,0)']]); c.beginPath(); c.ellipse(r() * w, h * (.05 + r() * .3), u * (.18 + r() * .2), 2 + r() * 5, -.03, 0, TAU); c.fill(); } c.restore();
       const far = { shade: '#ee9fb6', body: '#fbc3c6', light: '#ffe0d5', dir: 1 }, near = { shade: '#e583a6', body: '#fab3c1', light: '#fff0e8', dir: 1 };
       for (let i = 0; i < 7; i++) cloud(c, r, w * (i / 6), h * (.45 + r() * .06), u * (.09 + r() * .06), far);
-      cloud(c, r, w * .13, h * .33, u * .19, near); cloud(c, r, w * .93, h * .47, u * .2, near); cloud(c, r, w * .5, h * .2, u * .085, far);
+      cloud(c, r, w * (w < 700 ? .13 : .1), h * (w < 700 ? .33 : .43), u * (w < 700 ? .19 : .16), near); cloud(c, r, w * .93, h * .47, u * .2, near); cloud(c, r, w * .5, h * .2, u * .085, far);
       for (let i = 0; i < 9; i++) cloud(c, r, w * ((i * 5 % 9) / 8) + (r() - .5) * 60, h * (.6 + r() * .07), u * (.1 + r() * .06), { shade: '#ee9db8', body: '#fbb8c5', light: '#ffdeda', dir: .4 });
       for (let i = 0; i < 11; i++) cloud(c, r, w * ((i * 4 % 11) / 10) + (r() - .5) * 60, h * (.74 + r() * .06), u * (.11 + r() * .07), { shade: '#e58db0', body: '#f7a9c0', light: '#ffd0d6', dir: .4 });
       for (let i = 0; i < 11; i++) cloud(c, r, w * ((i * 4 % 11) / 10) + (r() - .5) * 60, h * (.9 + r() * .05), u * (.13 + r() * .07), { shade: '#dc82ab', body: '#f09dbb', light: '#ffc1d0', dir: .4 });
       c.fillStyle = grad(c, 0, h * .8, 0, h, [[0, 'rgba(236,156,187,0)'], [1, 'rgba(236,150,184,.95)']]); c.fillRect(0, h * .8, w, h * .2);
       // a small balloon, far off
-      const bx = w * (w < 700 ? .2 : .29), by = h * .13, b = u * .02 + 6;
+      const bx = w * (w < 700 ? .2 : .125), by = h * (w < 700 ? .13 : .155), b = u * .02 + 6;
       c.fillStyle = '#c9356a'; c.beginPath(); c.moveTo(bx - b * .28, by + b * 1.18); c.bezierCurveTo(bx - b * 1.35, by + b * .2, bx - b * .95, by - b, bx, by - b); c.bezierCurveTo(bx + b * .95, by - b, bx + b * 1.35, by + b * .2, bx + b * .28, by + b * 1.18); c.fill();
       c.fillStyle = '#fff0e8'; c.beginPath(); c.moveTo(bx - b * .1, by + b * 1.18); c.bezierCurveTo(bx - b * .55, by + b * .1, bx - b * .4, by - b * .85, bx, by - b); c.bezierCurveTo(bx + b * .4, by - b * .85, bx + b * .55, by + b * .1, bx + b * .1, by + b * 1.18); c.fill();
       c.strokeStyle = '#7d2a50'; c.lineWidth = 1; c.beginPath(); c.moveTo(bx - b * .24, by + b * 1.2); c.lineTo(bx - b * .17, by + b * 1.55); c.moveTo(bx + b * .24, by + b * 1.2); c.lineTo(bx + b * .17, by + b * 1.55); c.stroke(); c.fillStyle = '#7d2a50'; c.fillRect(bx - b * .2, by + b * 1.55, b * .4, b * .3);
@@ -92,7 +93,7 @@ export const SCENES = {
       const r = rng(5), u = Math.min(w, 1500), H = h * .56;
       sky(c, w, h, [[0, '#11143a'], [.24, '#2b2d69'], [.42, '#6a5a9c'], [.56, '#c993b8']]);
       stars(c, w, H * .75, r, Math.round(w * h / 5200), '#ffffff');
-      const mx = w * .7, my = h * .17, mr = u * .042 + 8; glow(c, mx, my, mr * 7, '#ffe9f3', .6); disc(c, mx, my, mr, '#fff6ee');
+      const mx = w * (w < 700 ? .7 : .115), my = h * (w < 700 ? .17 : .22), mr = u * .042 + 8; glow(c, mx, my, mr * 7, '#ffe9f3', .6); disc(c, mx, my, mr, '#fff6ee');
       c.save(); c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.clip(); c.globalAlpha = .55;[[-.3, -.2, .3], [.25, .25, .22], [.35, -.35, .14], [-.15, .45, .16]].forEach(([a, b, s]) => disc(c, mx + a * mr, my + b * mr, s * mr, '#f0d8e2')); c.restore();
       for (let i = 0; i < 5; i++) cloud(c, r, w * (.05 + i * .24), H - h * .06 + r() * 14, u * (.08 + r() * .05), { shade: '#8d6fa8', body: '#b286b4', light: '#e6b3cb', dir: 1 });
       range(c, w, H, r, { base: H + 10, amp: h * .13, freq: 7, fill: grad(c, 0, H - h * .17, 0, H, [[0, '#5d5594'], [1, '#8d73a9']]) });
@@ -251,7 +252,7 @@ export const SCENES = {
       sky(c, w, h, [[0, '#120d22'], [.45, '#2d1b3f'], [.8, '#6d2f55'], [1, '#c25860']]); c.fillStyle = grad(c, 0, h * .5, 0, h, [[0, 'rgba(190,84,96,0)'], [1, 'rgba(226,120,104,.75)']]); c.fillRect(0, h * .5, w, h * .5);
       c.save(); c.globalCompositeOperation = 'screen'; for (let i = 0; i < 26; i++) { const t = i / 25; glow(c, w * (t * 1.1 - .05), h * (.42 - t * .4) + (r() - .5) * h * .16, u * (.07 + r() * .13), ['#7a3f8c', '#b0486e', '#4a3f9a'][i % 3], .2); } c.restore();
       stars(c, w, h, r, Math.round(w * h / 1700), '#fff3ea'); for (let i = 0; i < 9; i++) { const x = r() * w, y = r() * h * .5; glow(c, x, y, 12, '#ffd9c4', .6); disc(c, x, y, 1.5, '#fff'); }
-      const px = w * (w < 700 ? .66 : .735), py = h * (w < 700 ? .13 : .2), R = u * .078 + 22, tilt = -.36;
+      const px = w * (w < 700 ? .66 : .1), py = h * (w < 700 ? .13 : .27), R = u * (w < 700 ? .078 : .06) + 22, tilt = -.36;
       const ring = half => { c.save(); c.translate(px, py); c.rotate(tilt); c.beginPath(); c.rect(-R * 3, half ? 0 : -R * 3, R * 6, R * 3); c.clip(); for (const [k, lw, col] of [[1.45, .1, 'rgba(255,205,178,.55)'], [1.62, .16, 'rgba(255,226,205,.85)'], [1.83, .13, 'rgba(240,160,150,.7)'], [2.02, .06, 'rgba(255,214,196,.5)']]) { c.strokeStyle = col; c.lineWidth = R * lw * .42; c.beginPath(); c.ellipse(0, 0, R * k, R * k * .25, 0, 0, TAU); c.stroke(); } c.restore(); };
       glow(c, px, py, R * 3, '#ff9f8a', .42); ring(false);
       c.save(); c.beginPath(); c.arc(px, py, R, 0, TAU); c.clip(); c.translate(px, py); c.rotate(tilt); const B = ['#ffd3b0', '#ffb693', '#f58f80', '#ffc7a0', '#e87683', '#ffb08c', '#d9617c', '#f39a86', '#c95078']; B.forEach((b, i) => { c.fillStyle = b; c.beginPath(); c.ellipse(0, -R * 1.1 + i * R * .255 + R * .3, R * 1.4, R * .33, 0, 0, TAU); c.fill(); c.fillRect(-R * 1.5, -R * 1.1 + i * R * .255 + R * .3, R * 3, R); }); c.fillStyle = 'rgba(255,240,226,.5)'; c.beginPath(); c.ellipse(-R * .25, R * .28, R * .2, R * .09, 0, 0, TAU); c.fill(); c.rotate(-tilt); const g = c.createRadialGradient(-R * .55, -R * .5, R * .3, 0, 0, R * 1.25); g.addColorStop(0, 'rgba(255,240,225,.3)'); g.addColorStop(.45, 'rgba(70,18,60,0)'); g.addColorStop(1, 'rgba(38,12,46,.88)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); ring(true);
