@@ -48,8 +48,9 @@ export function fileUrl(src) {
 const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf' };
 const extOf = p => (/\.(\w+)$/.exec(p)?.[1] || '').toLowerCase();
 
-export async function zipAll() {
-  const out = {}, used = new Set();
+export const SETUP = 'windowsill-setup.json';
+export async function zipAll(setup) {
+  const out = {}, used = new Set(); if (setup) out[SETUP] = strToU8(setup);
   for (const n of live()) { let p = pathOf(n), i = 2; while (used.has(p.toLowerCase())) p = `${pathOf(n)} ${i++}`; used.add(p.toLowerCase()); out[p + '.md'] = [strToU8(n.body), { mtime: new Date(Math.max(n.updated || 0, 315619200000)) }]; }
   for (const f of files.values()) out['attachments/' + f.name] = [new Uint8Array(await f.blob.arrayBuffer()), { level: 0 }];
   return new Blob([zipSync(out)], { type: 'application/zip' });
@@ -63,13 +64,16 @@ export async function importFiles(list) {
     if (extOf(f.name) === 'zip') { const z = unzipSync(new Uint8Array(await f.arrayBuffer()), { filter: e => !e.name.endsWith('/') }); const names = Object.keys(z).filter(k => !/(^|\/)(__MACOSX|\.)/.test(k)); for (const k of names) items.push({ path: k, bytes: z[k] }); }
     else if (!/(^|\/)\./.test(path)) items.push({ path, file: f });
   }
-  const res = { added: [], same: 0, files: 0, skipped: 0 };
+  const res = { added: [], same: 0, files: 0, skipped: 0, setup: null, at: new Map() }; // `at`: where each imported file ended up
+  const sf = items.find(i => i.path.split('/').pop() === SETUP) || items.find(i => extOf(i.path) === 'json' && items.length === 1); if (sf) { items.splice(items.indexOf(sf), 1); try { const j = JSON.parse(sf.bytes ? strFromU8(sf.bytes) : await sf.file.text()); if (j?.app === 'windowsill') res.setup = j; else res.skipped++; } catch { res.skipped++; } }
+  // Untouched welcome notes make room for the real ones
+  if (res.setup && items.length && live().every(n => n.starter)) for (const n of live()) await dropNote(n.id);
   for (const it of items) {
     const ext = extOf(it.path), parts = it.path.split('/'), name = parts.pop();
     if (/^(md|markdown|txt)$/.test(ext)) {
       const body = (it.bytes ? strFromU8(it.bytes) : await it.file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); const folder = cleanFolder(parts.join('/')), title = cleanTitle(name.replace(/\.\w+$/, '')) || 'Untitled';
-      const twin = live().find(n => n.folder === folder && n.title.toLowerCase() === title.toLowerCase()); if (twin && twin.body === body) { res.same++; continue; }
-      const t = it.file?.lastModified || Date.now(), n = { id: uid(), title: freeTitle(title, folder), folder, body, created: t, updated: t }; await saveNote(n); res.added.push(n);
+      const twin = live().find(n => n.folder === folder && n.title.toLowerCase() === title.toLowerCase()); const was = (folder ? folder + '/' : '') + title; if (twin && twin.body === body) { res.same++; res.at.set(was, twin.id); continue; }
+      const t = it.file?.lastModified || Date.now(), n = { id: uid(), title: freeTitle(title, folder), folder, body, created: t, updated: t }; const m = res.setup?.notes?.[was]; if (m && typeof m === 'object') { if (m.created > 0) n.created = +m.created; if (m.updated > 0) n.updated = +m.updated; if (m.pinned === true) n.pinned = true; } await saveNote(n); res.added.push(n); res.at.set(was, n.id);
     } else if (TYPES[ext]) {
       const blob = it.bytes ? new Blob([it.bytes], { type: TYPES[ext] }) : new Blob([it.file], { type: TYPES[ext] }); const had = files.get(name);
       if (!had) { await putFile(name, blob); res.files++; } else if (had.blob.size !== blob.size) { const nn = await addFile(blob, name); it.renamed = [name, nn]; res.files++; }

@@ -20,7 +20,7 @@
 
 <header id="top">
   <button type="button" class="ib" id="b-notes" aria-label="Notes" title="Notes" aria-expanded="false"></button>
-  <div id="tabs" role="tablist" aria-label="Open notes"></div>
+  <div id="tabs"></div>
   <button type="button" class="ib" id="b-find" aria-label="Find a note or a command" title="Find anything"></button>
   <button type="button" class="ib" id="b-look" aria-label="Themes and settings" title="Themes and settings"></button>
   <button type="button" class="ib" id="b-sound" aria-label="Sounds" title="Sounds"></button>
@@ -33,21 +33,25 @@
 <aside id="drawer" aria-label="Notes" inert></aside>
 <aside id="tabside" aria-label="Open notes" inert></aside>
 
+<div id="sill" aria-hidden="true"></div>
 <main id="scroll">
+  <nav id="pile" aria-label="Open notes"></nav>
   <article id="sheet">
+    <nav id="marks" aria-label="Open notes"><div></div></nav>
     <div id="crumb"></div>
     <textarea id="title" rows="1" placeholder="Untitled" aria-label="Title" spellcheck="true" maxlength="140"></textarea>
     <div id="editor"></div>
     <section id="back" hidden></section>
     <div id="goal" role="img" hidden></div>
-    <footer id="foot"><span id="count"></span><span id="saved"></span></footer>
+    <footer id="foot"><span id="count"></span><button type="button" id="saved" title="How saving works"></button></footer>
   </article>
 </main>
+<nav id="shelf" aria-label="Open notes"></nav>
 
 <div id="dropzone" hidden><p>Drop notes, pictures or a zip</p></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <input type="file" id="f-pic" accept="image/*,audio/*,video/mp4,video/webm,application/pdf" multiple hidden>
-<input type="file" id="f-in" accept=".md,.markdown,.txt,.zip" multiple hidden>
+<input type="file" id="f-in" accept=".md,.markdown,.txt,.zip,.json" multiple hidden>
 <input type="file" id="f-dir" webkitdirectory hidden>
 <input type="file" id="f-bg" accept="image/*" hidden>
 <div id="print"></div>

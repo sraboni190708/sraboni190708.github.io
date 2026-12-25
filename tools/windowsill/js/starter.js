@@ -17,7 +17,7 @@ Select some words and a small toolbar floats up. Type \`/\` for headings, tables
 - [ ] Give something a tag, like #slow-mornings
 
 > [!note] Where your notes live
-> Only in this browser, on this device. Clearing your browser data removes them, so export a copy now and then.
+> Inside this browser, on this device. Closing the tab is fine. **Import and export**, in the notes panel, explains what isn’t, and saves a copy of everything.
 
 | When you want to | Press |
 | --- | --- |
