@@ -1,5 +1,5 @@
 // Eight tiny film sets. The hero is whoever the viewer made; the same set shoots the moving film and the poster.
-import { T, M, mat, glow, glass, gold, box, sph, cap, cyl, cone, tor, lathe, tube, grp, at, canvasTex, halo, pool, plane, texMat, buddy, puff, tree, bulbs, garland, skyDome, stars, moon, skyline, rnd, lerp, clamp } from './kit.js?v=12250903';
+import { T, M, mat, glow, glass, gold, box, sph, cap, cyl, cone, tor, lathe, tube, grp, at, canvasTex, halo, pool, plane, texMat, buddy, puff, tree, bulbs, garland, skyDome, stars, moon, skyline, rnd, lerp, clamp } from './kit.js?v=12250921';
 const P = Math.PI, S1 = Math.sin;
 export const GENRES = [
   { id: 'horror', n: 'Horror', f: 'Creepster', up: 1, ink: '#ffb35c', tint: '#8fe0b0', tags: ['It was due yesterday.', 'It knows you opened the tab.', 'Something in the drafts is moving.', 'Do not look at the word count.'] },

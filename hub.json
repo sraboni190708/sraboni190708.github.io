@@ -44,12 +44,6 @@
           "name": "CTA Formatter",
           "href": "tools/cta-formatter/",
           "note": "Turns /cta blocks in a markdown post into styled HTML"
-        },
-        {
-          "name": "The Odd Hour",
-          "href": "tools/odd-hour/",
-          "note": "Late-night cinema for focus sessions. Your task is the film",
-          "added": "2026-12-25"
         }
       ]
     },
@@ -58,6 +52,19 @@
       "name": "Resources",
       "blurb": "Links, references and reading worth keeping.",
       "items": []
+    },
+    {
+      "id": "focus",
+      "name": "Focus",
+      "blurb": "Somewhere to sit while you get things done.",
+      "items": [
+        {
+          "name": "The Odd Hour",
+          "href": "odd-hour/",
+          "note": "Late-night cinema. Your task is the film",
+          "added": "2026-12-25"
+        }
+      ]
     }
   ]
 }

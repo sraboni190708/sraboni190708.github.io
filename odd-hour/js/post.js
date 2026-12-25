@@ -1,5 +1,5 @@
 // A small bloom made for this scene: one multisampled render, a quarter-size glow, one composite. Far cheaper than a full effect chain.
-import { T } from './kit.js?v=12250903';
+import { T } from './kit.js?v=12250921';
 const vs = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const pass = (fs, u) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
 export function makePost(r) {

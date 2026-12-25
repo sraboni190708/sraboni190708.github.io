@@ -1,8 +1,8 @@
 // Renderer, camera, light rig, and the live film that plays on every screen in the building.
-import { T, buddy, snack, lerp, clamp } from './kit.js?v=12250903';
-import { makeWorld, stage, wrapFit } from './world.js?v=12250903';
-import { makeFilm, GENRES } from './films.js?v=12250903';
-import { makePost } from './post.js?v=12250903';
+import { T, buddy, snack, lerp, clamp } from './kit.js?v=12250921';
+import { makeWorld, stage, wrapFit } from './world.js?v=12250921';
+import { makeFilm, GENRES } from './films.js?v=12250921';
+import { makePost } from './post.js?v=12250921';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export function makeEngine(canvas, S) {
