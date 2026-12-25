@@ -1,6 +1,6 @@
 // Six places for the box to float in. Each has its own light, background, weather and a few small friends who came to see what is inside.
-import { T, M, mat, glow, halo, box, sph, cap, cyl, cone, tor, lathe, tube, grp, canvasTex, plane, plant, buddy, puff, garland, shape } from './kit.js?v=12251336';
-import { THINGS, make } from './things.js?v=12251336';
+import { T, M, mat, glow, halo, box, sph, cap, cyl, cone, tor, lathe, tube, grp, canvasTex, plane, plant, buddy, puff, garland, shape } from './kit.js?v=12251340';
+import { THINGS, make } from './things.js?v=12251340';
 const P = Math.PI, S = Math.sin, C = Math.cos, rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 // Soft pictures without canvas filters, which Safari does not have: paint small, enlarge in steps.
 export const soft = (w, h, k, draw, after) => canvasTex(w, h, (x, W, H) => { let c = document.createElement('canvas'); c.width = W / k; c.height = H / k; draw(c.getContext('2d'), c.width, c.height); while (c.width * 2 < W) { const n = document.createElement('canvas'); n.width = c.width * 2; n.height = c.height * 2; const y = n.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, n.width, n.height); c = n; } x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); after?.(x, W, H); });
