@@ -1,6 +1,6 @@
 // Matchbox labels: a small thing is photographed, reduced to three inks with a dot screen, then lettered, like an old printed label.
-import { T } from './kit.js?v=12250954';
-import { THINGS, make } from './things.js?v=12250954';
+import { T } from './kit.js?v=12251336';
+import { THINGS, make } from './things.js?v=12251336';
 export const ARTS = ['cat', 'frog', 'duck', 'bunny', 'ghost', 'bear', 'heart', 'moon', 'star', 'mushroom', 'cherries', 'strawberry', 'rose', 'tulip', 'teacup', 'boat', 'snail', 'cloud', 'croissant', 'key'].map(id => THINGS.findIndex(t => t.id === id));
 //  paper, field, second ink, dark ink
 export const PALS = [['#fff1d6', '#e5483f', '#ffb52e', '#3b1430'], ['#fff3dc', '#2f7f8c', '#ff9f8a', '#14243f'], ['#fff0ea', '#ff93ab', '#e5483f', '#4a1738'], ['#fff6d8', '#ffc22e', '#e8573c', '#33203c'], ['#f4f1ff', '#7a6be0', '#ff9ac0', '#231a4f'], ['#f3f8e4', '#4f9f68', '#ffcf4a', '#16343a'], ['#eef6ff', '#4b86dd', '#ffd45e', '#1c2358'], ['#fbeede', '#2b2140', '#ff8a4c', '#15102a'], ['#ffffff', '#f3efe6', '#8d8798', '#1f1b2a']];

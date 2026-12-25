@@ -10,12 +10,12 @@ export function pack(g) {
   b.push(VER, g.art | g.style << 5, g.pal, g.font | g.lining << 4, g.wrap | g.table << 4, g.hand | g.paper << 4, g.items.length);
   g.items.forEach(i => { const x = Math.round((i.x + 1) * 127), z = Math.round((i.z + 1.6) * 79); b.push(i.k, x, z, (Math.round(i.r / (Math.PI * 2) * 32) % 32 + 32) % 32 | i.s << 5, i.c); });
   ['title', 'sub', 'to', 'from', 'note'].forEach(k => str(clip(g[k], LIMIT[k]))); g.items.forEach(i => str(clip(i.t, LIMIT.cap)));
-  if (g.px) { const r = []; let i = 0; while (i < 256) { let n = 1; while (n < 16 && i + n < 256 && g.px[i + n] === g.px[i]) n++; r.push(g.px[i] << 4 | n - 1); i += n; } b.push(1, ...r); } else b.push(0);
+  if (g.px) { const r = []; let i = 0; while (i < 256) { let n = 1; while (n < 16 && i + n < 256 && g.px[i + n] === g.px[i]) n++; r.push(g.px[i] << 4 | n - 1); i += n; } b.push(1, ...r); } else b.push(0); b.push(g.tune || 0);
   return b64([...sum(b), ...b]) + '.m';
 }
 export function unpack(s) {
   s = decodeURIComponent(String(s)).trim().replace(/^.*#/s, ''); const m = s.match(/^([\w-]+)\.m/); if (!m) throw Error('cut'); const all = un64(m[1]), b = all.slice(2), [x, y] = sum(b); if (x !== all[0] || y !== all[1]) throw Error('cut'); let p = 0; const n = () => b[p++] ?? 0; if (n() !== VER) throw Error('new');
   const str = () => { let l = n(); if (l > 127) l = (l & 127) << 8 | n(); const u = new Uint8Array(b.slice(p, p + l)); p += l; return new TextDecoder().decode(u); };
   let v = n(); const g = { art: v & 31, style: v >> 5, pal: n() }; v = n(); g.font = v & 15; g.lining = v >> 4; v = n(); g.wrap = v & 15; g.table = v >> 4; v = n(); g.hand = v & 15; g.paper = v >> 4; const c = Math.min(n(), LIMIT.items); g.items = Array.from({ length: c }, () => { const i = { k: n(), x: n() / 127 - 1, z: n() / 79 - 1.6 }; const q = n(); i.r = (q & 31) / 32 * Math.PI * 2; i.s = q >> 5; i.c = n(); return i; });
-  ['title', 'sub', 'to', 'from', 'note'].forEach(k => g[k] = clip(str(), LIMIT[k])); g.items.forEach(i => i.t = clip(str(), LIMIT.cap)); g.px = null; if (n() === 1) { g.px = []; while (g.px.length < 256 && p < b.length) { const q = n(); for (let i = 0; i <= (q & 15); i++) g.px.push(q >> 4); } g.px.length = 256; g.px = [...g.px].map(q => q ?? 0); } return g;
+  ['title', 'sub', 'to', 'from', 'note'].forEach(k => g[k] = clip(str(), LIMIT[k])); g.items.forEach(i => i.t = clip(str(), LIMIT.cap)); g.px = null; if (n() === 1) { g.px = []; while (g.px.length < 256 && p < b.length) { const q = n(); for (let i = 0; i <= (q & 15); i++) g.px.push(q >> 4); } g.px.length = 256; g.px = [...g.px].map(q => q ?? 0); } g.tune = n(); return g;
 }

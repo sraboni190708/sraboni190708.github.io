@@ -1,5 +1,5 @@
 // The small things. Every one is built facing +z, about one unit tall, centred on the origin, so it can lie in the tray looking up at you.
-import { T, M, mat, glow, glass, gold, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, at, canvasTex, plane, buddy, puff } from './kit.js?v=12250954';
+import { T, M, mat, glow, glass, gold, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, at, canvasTex, plane, buddy, puff } from './kit.js?v=12251336';
 const P = Math.PI, S = Math.sin, C = Math.cos;
 export const TINTS = [null, '#e5483f', '#ff93ab', '#ffc93c', '#6fc3a4', '#5b9fe0', '#a98be6', '#fff1dc'];
 export const INK = ['#00000000', '#2b2140', '#ffffff', '#e5483f', '#ff8a4c', '#ffc93c', '#a6d65c', '#3f9f6b', '#63cfd6', '#4b86dd', '#6a5acd', '#b06ad8', '#ff93ab', '#8f5a3c', '#f2c9a0', '#9aa3b5'];
