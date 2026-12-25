@@ -21,7 +21,7 @@ export const GUIDE = { title: 'Welcome to your windowsill', body: `Pull up a cha
 
 ## Writing
 
-It’s all Markdown, but the symbols hide until your cursor comes near. You can type them, or never think about them and use \`/\` instead.
+It’s all Markdown, but the symbols hide until your cursor comes near. They also wait until you’ve finished selecting, so nothing jumps under your mouse. You can type them, or never think about them and use \`/\` instead.
 
 | Type this | You get |
 | --- | --- |
@@ -58,20 +58,20 @@ ${T}
 - **${C} F** finds words in the note you’re in, and **${MAC ? '⌘ ⌥ F' : 'Ctrl H'}** replaces them. Drag the box out of the way if it covers something.
 - If you know regular expressions, the \`.*\` button in that box turns them on. If you don’t, you’ll never need it.
 - The panel button, top left, has your folders, tags, calendar and trash. Drag notes and folders to move them, and sort them with the button beside **Notes**. The trash keeps things for 30 days.
-- Right click almost anything for a menu: words, links, tables, notes, folders, even the view.
+- Right click almost anything for a menu: words, links, tables, notes, folders, even the view. Items with an arrow open to the side when you rest on them. For spelling fixes, hold Shift while you right click.
 - Your open notes wait beside the page as bookmarks. If you’d like tabs, books or a pile of paper, change it in settings, under **Page**.
 
 ## Every day
 
 - **Daily notes:** press **${C} ${MAC ? '⇧' : 'Shift'} D**, or pick a day in the calendar. You can choose their folder and a note to start from under **Daily**.
 - **Inbox:** press **${C} ${MAC ? '⇧' : 'Shift'} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
-- **Focus:** there’s a timer, a way to fade everything but your paragraph, and an “only forward” mode for messy first drafts.
+- **Focus:** there’s a timer, **Dim other text**, which leaves only the paragraph or line you’re on at full strength, and an “only forward” mode for messy first drafts.
 
 ## Make it yours
 
 The landscape button, up top, opens your settings.
 
-- **Theme:** every theme comes with its own window, bullets, dividers and sound. Use your own photo if you’d rather, change the colors, or write on dots or a grid.
+- **Theme:** every theme comes with its own window, bullets, dividers and sound. You can switch the window off, change the colors, use your own photo, or write on dots or a grid.
 - **Page:** the font, the text size, and how your open notes look.
 - **Sound:** rain, waves, brown noise and more, mixed the way you like, and keyboard sounds from creamy to typewriter.
 
@@ -104,10 +104,14 @@ Swipe right for your notes and left for the ones you have open. Add this page to
 | When you want to | Press |
 | --- | --- |
 | Find a note or a command | ${C} K |
+| Find words in this note | ${C} F |
+| Find and replace | ${MAC ? '⌘ ⌥ F' : 'Ctrl H'} |
 | Start a new note | ${A} N |
 | Open today’s note | ${C} ${MAC ? '⇧' : 'Shift'} D |
 | Drop a line in your inbox | ${C} ${MAC ? '⇧' : 'Shift'} I |
 | Put this note away | ${A} W |
+| Bold or italic | ${C} B or ${C} I |
+| Link the selected words | ${C} K |
 | Jump to an open note | ${A} 1 to 9 |
 | Show or hide the notes panel | ${C} \\ |
 | Check off a to-do | ${C} Enter |

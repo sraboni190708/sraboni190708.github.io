@@ -14,7 +14,7 @@
 @font-face{font-family:Playpen;src:url(../fonts/playpen-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 800;font-display:swap}
 
 :root{--sheet:#fffafa;--ink:#46263a;--muted:#94707f;--line:#f3dbe0;--soft:#fdeaee;--accent:#c9356a;--mark:#ffd3dd;--chrome:#5b2947;--veil:rgba(255,240,243,.72);
-  --ui:Nunito,"Noto Sans Bengali","Kohinoor Bangla",ui-rounded,system-ui,sans-serif;--read:Averia,"Noto Serif Bengali","Kohinoor Bangla",Georgia,serif;--size:18px;--lead:1.68;--measure:44rem;--top:60px;--gap:clamp(20px,4vh,44px);
+  --ui:Nunito,"Noto Sans Bengali","Kohinoor Bangla",ui-rounded,system-ui,sans-serif;--read:Averia,"Noto Serif Bengali","Kohinoor Bangla",Georgia,serif;--size:18px;--lead:1.68;--measure:44rem;--top:60px;--gap:0px;
   --lift:0 18px 50px -12px color-mix(in srgb,var(--ink) 34%,transparent),0 2px 8px color-mix(in srgb,var(--ink) 9%,transparent)}
 :root.dark{--lift:0 20px 56px -10px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.25)}
 *{box-sizing:border-box;min-width:0}
@@ -71,8 +71,8 @@ body.typing #top{opacity:.28}
 .sw-marks #sheet{width:min(100% - 84px,calc(var(--measure) + 128px))}
 
 /* paper pile: the other pages peek out from behind this one */
-#pile{--w:min(100% - 32px,calc(var(--measure) + 128px));display:none;position:relative;flex-direction:column;align-items:center;margin-top:max(18px,calc(var(--gap) - var(--n,0)*36px))}
-.sw-pile #pile{display:flex}.sw-pile #sheet{margin-top:0;min-height:calc(100% - max(var(--gap),18px + var(--n,0)*36px));position:relative;z-index:2;animation:slip .28s cubic-bezier(.3,.8,.3,1)}@keyframes slip{from{transform:translateY(16px)}}
+#pile{--w:min(100% - 32px,calc(var(--measure) + 128px));display:none;position:relative;flex-direction:column;align-items:center;margin-top:max(0px,calc(var(--gap) - var(--n,0)*36px))}
+.sw-pile #pile{display:flex}.sw-pile #sheet{margin-top:0;min-height:calc(100% - max(var(--gap),var(--n,0)*36px));position:relative;z-index:2;animation:slip .28s cubic-bezier(.3,.8,.3,1)}@keyframes slip{from{transform:translateY(16px)}}
 #pile .tab{width:calc(var(--w) - var(--k)*34px);height:62px;margin-bottom:-26px;border-radius:22px 22px 0 0;background:color-mix(in srgb,var(--c) calc(12% + var(--k)*6%),var(--sheet));box-shadow:0 -5px 18px -6px rgba(20,10,30,.3);align-items:flex-start;transition:transform .2s cubic-bezier(.3,.8,.3,1);color:var(--ink)}
 #pile .tab>button:first-child{flex:1;height:40px;padding:0 24px;text-align:left;font:700 14.500px var(--read);overflow:hidden;display:flex;align-items:center}#pile .tab:hover{transform:translateY(-6px)}#pile .tab>button:first-child{position:relative}#pile .gone{position:absolute;left:24px;right:24px;pointer-events:none}#pile .x{width:30px;height:30px;margin:4px 14px 0 0;opacity:0}#pile .tab:hover .x,#pile .x:focus-visible{opacity:.8}#pile .x:hover{background:var(--sheet)}#pile .more>button{color:var(--muted);font:600 13.500px var(--ui)!important}
 
@@ -92,7 +92,8 @@ body.typing #top{opacity:.28}
 #scroll{position:fixed;z-index:3;inset:var(--top) 0 0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 25%,transparent) transparent;transition:left .35s cubic-bezier(.3,.8,.3,1);overflow-anchor:none}
 body.pinned #scroll{left:var(--push,312px)}
 #sheet{width:min(100% - 32px,calc(var(--measure) + 128px));margin:var(--gap) auto 0;min-height:calc(100% - var(--gap));background:var(--sheet);border-radius:26px 26px 0 0;padding:34px 64px 40px;box-shadow:var(--lift);display:flex;flex-direction:column;transition:background-color .6s,color .6s}
-body.airy{--gap:clamp(96px,25vh,270px)}
+/* with no window the page starts level with the notes panel, so the two tops make one line */
+body.airy:not(.framed){--gap:clamp(96px,25vh,270px)}
 /* the window above the note */
 #frame{display:none;position:relative;height:var(--fh);width:min(100% - 32px,calc(var(--measure) + 128px));margin:0 auto;pointer-events:none}#window{position:absolute;left:-46px}.sw-marks #frame{width:min(100% - 84px,calc(var(--measure) + 128px))}
 .framed #frame{display:block}.framed #sheet{margin-top:0;min-height:calc(100% - var(--fh))}.framed #pile{margin-top:0}.framed.sw-pile #sheet{min-height:calc(100% - var(--fh) - var(--n,0)*36px)}

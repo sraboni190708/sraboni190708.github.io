@@ -3,7 +3,7 @@ import { EditorState, EditorView, EditorSelection, Prec, keymap, drawSelection, 
 import { finder, toMatch, openFind, closeFind } from './replace.js';
 import { livePreview, extraSyntax, frontRange, picking } from './live.js';
 import { autoEmbeds } from './embeds.js';
-import { shift, back, leave, recount, itemAt } from './lists.js';
+import { shift, back, leave, recount, itemAt, spaced, leftAt } from './lists.js';
 
 export const P = { // icon paths, 24px grid, stroked
   text: 'M5 6h14M12 6v13', h1: 'M4 5v14M12 5v14M4 12h8M17 10l3-2v11', h2: 'M4 5v14M11 5v14M4 12h7M15.500 10.500a2.500 2.500 0 1 1 4.500 1.500l-4.500 7H21', h3: 'M4 5v14M11 5v14M4 12h7M15.500 9H20l-3 4a3 3 0 1 1-2 5', list: 'M9 6h11M9 12h11M9 18h11M4.500 6v.1M4.500 12v.1M4.500 18v.1', num: 'M10 6h10M10 12h10M10 18h10M4 5l1.500-1v5M4 14.500a1.300 1.300 0 1 1 2.200 1L4 18.500h2.700', todo: 'M4 5h6v6H4zM4 15.500l2 2 4-4M14 8h6M14 17h6', quote: 'M5 17c3-1 4-3 4-6V7H4v5h4M15 17c3-1 4-3 4-6V7h-5v5h4', callout: 'M4 5h16v11H11l-4 4v-4H4zM12 8.500v3M12 13.500v.1', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5', table: 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14', line: 'M4 12h16', image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9v.1', embed: 'M4 5h16v14H4zM10 9l5 3-5 3z', note: 'M6 3h8l4 4v14H6zM14 3v4h4', date: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', time: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7.500V12l3 2', props: 'M4 7h4M12 7h8M4 12h4M12 12h8M4 17h4M12 17h8', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', hl: 'M4 20h7M8 16l-2-2 9-10 5 4-9 9zM8 16l-2 2', tag: 'M4 4h8l8 8-8 8-8-8zM8 8v.1',
@@ -81,7 +81,12 @@ export function writing(app) {
   app.inserts = SLASH.slice(BLOCKS.length - 2);
   const codeLanguages = info => { const k = info.trim().split(/\s/)[0].toLowerCase(); const f = L.find(l => l[0] === k || l[1].includes(k)); return f ? f[2] : null; };
 
-  const more = insertNewlineContinueMarkupCommand({ nonTightLists: false });
+  // The library spaces a new item by looking at the first two in the document's idea of the list. Go by the list you can see.
+  const carry = insertNewlineContinueMarkupCommand({ nonTightLists: false }), NEXT = /^\n((?:[ \t>]*\n)?)(?=([ \t>]*)(?:[-*+]|\d{1,9}[.)])[ \t])/, more = v => carry({ state: v.state, dispatch: tr => {
+    if (v.state.selection.ranges.length > 1) return v.dispatch(tr); const at = v.state.selection.main.head, want = spaced(v.state, at); let by = 0, same = true; const ch = [];
+    tr.changes.iterChanges((from, to, a, b, t) => { let s = t.toString(); const m = to === at && NEXT.exec(s); if (m) { const now = '\n' + (want ? (/^(?:[ \t]*>)+/.exec(m[2])?.[0] || '') + '\n' : '') + s.slice(m[0].length); by = now.length - s.length; same = now === s; s = now; } ch.push({ from, to, insert: s }); });
+    v.dispatch(!same ? { changes: ch, selection: { anchor: tr.newSelection.main.head + by }, scrollIntoView: true, userEvent: 'input' } : tr);
+  } });
   // Markdown takes a line that touches a table as one more row, so words typed there get a line of space first
   const apart = EditorState.transactionFilter.of(tr => { if (!tr.docChanged || !tr.isUserEvent('input')) return tr; const D = tr.startState.doc; let at = -1; tr.changes.iterChanges((a, b, c, d, ins) => { const l = D.lineAt(a); if (at < 0 && a === b && !l.text.trim() && l.number > 1 && ins.lines === 1 && /[^\s|]/.test(ins.toString()[0] || ' ') && D.line(l.number - 1).text.includes('|')) { for (let n = syntaxTree(tr.startState).resolveInner(D.line(l.number - 1).from, 1); n; n = n.parent) if (n.name === 'Table') at = l.from; } }); return at < 0 ? tr : [tr, { changes: { from: at, insert: '\n' }, sequential: true }]; });
 
@@ -90,7 +95,7 @@ export function writing(app) {
     markdown({ base: markdownLanguage, codeLanguages, extensions: [extraSyntax], addKeymap: false, completeHTMLTags: false }),
     markdownLanguage.data.of({ closeBrackets: { brackets: ['(', '[', '{', '"'] } }), closeBrackets(), wrapKeys,
     autocompletion({ override: [slash, wiki, tag], icons: false, defaultKeymap: true, maxRenderedOptions: 40, activateOnTypingDelay: 40, addToOptions: [{ render: c => { const s = document.createElement('span'); s.className = 'oi'; s.innerHTML = icon(c.ic); return s; }, position: 10 }] }),
-    search({ top: true, createPanel: finder(app), scrollToMatch: toMatch }), placeholder('Start writing, or press / for ideas'), livePreview,
+    search({ top: true, createPanel: finder(app), scrollToMatch: toMatch }), placeholder('Start writing, or press / for ideas'), livePreview, leftAt,
     EditorView.contentAttributes.of({ 'aria-label': 'Note', autocorrect: 'on', autocapitalize: 'sentences' }),
     EditorView.domEventHandlers({ paste, drop(e) { if (e.dataTransfer?.files.length) { e.preventDefault(); return true; } return false; } }),
     Prec.high(keymap.of([

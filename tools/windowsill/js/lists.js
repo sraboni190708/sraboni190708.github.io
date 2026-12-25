@@ -1,14 +1,29 @@
 // Lists that behave: Tab and Shift+Tab move an item with everything under it, numbers always count up from 1
 // inside each level, and leaving a list really leaves it (no invisible spaces left behind).
-import { syntaxTree } from './vendor.js';
+import { syntaxTree, StateField, StateEffect } from './vendor.js';
 const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+|$)(\[[ xX]\](?:[ \t]+|$))?/;
 const colOf = ws => { let c = 0; for (const x of ws) c = x === '\t' ? c - c % 4 + 4 : c + 1; return c; }, num = m => /\d/.test(m);
 const parse = text => { const m = ITEM.exec(text); return m ? { ws: m[1], col: colOf(m[1]), mark: m[2], gap: m[3] || ' ', task: !!m[4], head: m[0].length } : null; };
 export const itemAt = (state, pos) => { const l = state.doc.lineAt(pos), it = parse(l.text); if (!it) return null; for (let n = syntaxTree(state).resolveInner(l.from + it.ws.length, 1); n; n = n.parent) if (/Code|Table|HTML/.test(n.name)) return null; return it; };
 
+// Markdown sees two lists with only an empty line between them as one. People don't, so remember where someone left a list:
+// whatever starts on that line is a list of its own.
+const left = StateEffect.define();
+export const leftAt = StateField.define({ create: () => -1, update(v, tr) { if (v >= 0 && tr.docChanged) v = tr.changes.mapPos(v, -1); for (const e of tr.effects) if (e.is(left)) v = e.value; return v; } });
+const bare = t => t.replace(/^(?:[ \t]*>[ \t]?)+/, ''), empty = t => !bare(t).trim();
+// Does line n begin a new list, even though another one sits just above it?
+function fresh(state, n) { const D = state.doc; if (n < 2 || !empty(D.line(n - 1).text)) return false; if (n < 3 || empty(D.line(n - 2).text) || D.line(n).from === state.field(leftAt, false)) return true; const it = parse(bare(D.line(n).text)); return !!it && !it.col && /^1[.)]/.test(it.mark); }
+// Should the next item have an empty line before it? Only when its own list is spaced that way.
+export function spaced(state, pos) {
+  const D = state.doc, at = n => bare(D.line(n).text), end = t => t.trim() && !/^[ \t]/.test(t) && !parse(t); let n = D.lineAt(pos).number, me = parse(at(n)); const in_ = colOf(/^[ \t]*/.exec(at(n))[0]);
+  while (!me && n > 1) { const p = parse(at(--n)); if (p && p.col < in_) me = p; else if (end(at(n))) return false; } if (!me) return false;
+  if (!fresh(state, n)) for (let k = n - 1; k > 0 && n - k < 400; k--) { const p = parse(at(k)); if (p && p.col === me.col) return empty(D.line(n - 1).text); if ((p && p.col < me.col) || end(at(k))) break; if (fresh(state, k)) break; }
+  for (let k = n + 1; k <= D.lines && k - n < 400; k++) { const p = parse(at(k)); if (fresh(state, k) && !empty(D.line(k).text) && (!p || p.col <= me.col)) return false; if (p && p.col === me.col) return empty(D.line(k - 1).text); if ((p && p.col < me.col) || end(at(k))) return false; } return false;
+}
+
 // The run of lines around `pos` that belong to one list
 function block(state, a, b) {
-  const D = state.doc, stop = t => t.trim() && !/^[ \t]/.test(t) && !parse(t); let s = a, e = b; while (s > 1 && a - s < 600 && !stop(D.line(s - 1).text)) s--; while (e < D.lines && e - b < 600 && !stop(D.line(e + 1).text)) e++;
+  const D = state.doc, stop = t => t.trim() && !/^[ \t]/.test(t) && !parse(t); let s = a, e = b; while (s > 1 && a - s < 600 && !stop(D.line(s - 1).text) && !fresh(state, s)) s--; while (e < D.lines && e - b < 600 && !stop(D.line(e + 1).text) && !(D.line(e + 1).text.trim() && fresh(state, e + 1))) e++;
   return { s, L: Array.from({ length: e - s + 1 }, (_, i) => { const text = D.line(s + i).text; return { text, it: parse(text), blank: !text.trim(), col: colOf(/^[ \t]*/.exec(text)[0]) }; }) };
 }
 function count(L) {
@@ -33,12 +48,12 @@ export function shift(view, dir) {
 export function back(view) {
   const { state } = view, r = state.selection.main; if (!r.empty) return false; const l = state.doc.lineAt(r.head); if (r.head === l.to && l.length && !l.text.trim()) { view.dispatch({ changes: { from: l.from, to: l.to }, userEvent: 'delete.backward' }); return true; }
   const it = itemAt(state, r.head); if (!it || r.head !== l.from + it.head) return false; if (it.col) return shift(view, -1);
-  view.dispatch({ changes: { from: l.from, to: l.from + it.head }, userEvent: 'delete.backward' }); const n = view.state.doc.lineAt(view.state.selection.main.head).number; if (n < view.state.doc.lines && parse(view.state.doc.line(n + 1).text)) { const B = block(view.state, n + 1, n + 1); count(B.L); write(view, B); } return true;
+  view.dispatch({ changes: { from: l.from, to: l.from + it.head }, effects: left.of(l.from), userEvent: 'delete.backward' }); const n = view.state.doc.lineAt(view.state.selection.main.head).number; if (n < view.state.doc.lines && parse(view.state.doc.line(n + 1).text)) { const B = block(view.state, n + 1, n + 1); count(B.L); write(view, B); } return true;
 }
 // Enter on an empty item: one step out, then out of the list with a line of space after it
 export function leave(view) {
   const { state } = view, r = state.selection.main; if (!r.empty) return false; const l = state.doc.lineAt(r.head), it = itemAt(state, r.head); if (!it || r.head !== l.to || it.head !== l.length) return false; if (it.col) return shift(view, -1);
-  const gap = l.number > 1 && state.doc.line(l.number - 1).text.trim() ? '\n' : ''; view.dispatch({ changes: { from: l.from, to: l.to, insert: gap }, selection: { anchor: l.from + gap.length }, scrollIntoView: true, userEvent: 'input' }); return true;
+  const gap = l.number > 1 && state.doc.line(l.number - 1).text.trim() ? '\n' : ''; view.dispatch({ changes: { from: l.from, to: l.to, insert: gap }, selection: { anchor: l.from + gap.length }, effects: left.of(l.from + gap.length), scrollIntoView: true, userEvent: 'input' }); return true;
 }
 // After a new item appears, the ones below it count on
 export function recount(view) { const p = view.state.selection.main.head; if (!itemAt(view.state, p)) return; const n = view.state.doc.lineAt(p).number, B = block(view.state, n, n); if (B.L.some(x => x.it && num(x.it.mark))) { count(B.L); write(view, B); } }

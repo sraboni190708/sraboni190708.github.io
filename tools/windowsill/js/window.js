@@ -1,7 +1,6 @@
 // The window above the note, on screens wide enough to have one. It is drawn the way the views are: flat shapes,
 // a few tones each, thin bars. Every theme has its own frame and its own things on the sill.
 // The panes are holes, so what you see through them is the same view that fills the room.
-export const WINDOWS = { theme: 'The theme’s own', panes: 'Panes', arch: 'Arched', lattice: 'Lattice', hatch: 'Porthole', '': 'No window' };
 export const PAD = 46; // room around the frame for roofs, tails and sills
 const SILL = 12, TAU = Math.PI * 2;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -28,7 +27,7 @@ const T = {
     at(w * .225, y, k, () => { pot('#f7b9a4', '#fbd0c0', 17, 20); for (const [x, h, t] of [[-10, 30, -.7], [-4, 36, -.25], [4, 36, .25], [10, 30, .7], [0, 28, 0]]) leaf(x * .4, -22, h * .8, t, x % 4 ? '#6fae62' : '#8cc474', .42); for (const [x, z] of [[-18, -20], [15, -15], [3, -30]]) { line('#6fae62', 1.500, c => { c.moveTo(x * .3, -26); c.quadraticCurveTo(x, z - 14, x, z - 5); }); fill('#e23c5d', c => { c.moveTo(x - 6, z - 4); c.quadraticCurveTo(x, z - 8, x + 6, z - 4); c.quadraticCurveTo(x + 5, z + 5, x, z + 8); c.quadraticCurveTo(x - 5, z + 5, x - 6, z - 4); }); for (const [a, b] of [[-2, -1], [2, 0], [0, 4]]) dot(x + a, z + b, .8, '#ffd9a0'); leaf(x, z - 4, 5, -1, '#6fae62'); leaf(x, z - 4, 5, 1, '#6fae62'); } });
     at(w * .775, y, k, () => { oval(0, -2, 21, 3, '#f3a9bd'); mug('#ffffff', '#f3a9bd', '#a8644a'); steam(0, -34, 'rgba(255,255,255,.8)'); });
   } },
-  cherry: { shape: 'lattice', c: '#3a1220', d: '#2a0b17', s: '#4d1a2c', over({ w, y, k, X0, X1, top, O }) {
+  cherry: { shape: 'lattice', c: '#b3213e', d: '#8f1631', s: '#cc3a55', over({ w, y, k, X0, X1, top, O }) {
     // a strip of lace along the top, tied up with ribbon
     const n = Math.round((X1 - X0) / 26), W = (X1 - X0) / n, H = 19 * k, z = top + 9; fill('#fff3ee', c => { c.moveTo(X0, z); c.lineTo(X1, z); c.lineTo(X1, z + H * .55); for (let i = n; i > 0; i--) c.arc(X0 + (i - .5) * W, z + H * .55, W / 2, 0, Math.PI); c.closePath(); }); q.globalCompositeOperation = 'destination-out'; for (let i = 0; i < n; i++) { const x = X0 + (i + .5) * W; dot(x, z + H * .78, W * .11, '#000'); for (const a of [-.9, 0, .9]) dot(x + Math.sin(a) * W * .27, z + H * .5 + Math.cos(a) * W * .06 - 1, W * .055, '#000'); } q.globalCompositeOperation = 'source-over'; line('#f3c9c6', 1.400, c => { c.moveTo(X0, z + 3.500); c.lineTo(X1, z + 3.500); });
     const bow = (x, v, s, col, d) => at(x, v, s, () => { for (const m of [-1, 1]) { line(col, 4.500, c => { c.moveTo(0, 2); c.bezierCurveTo(m * 5, 14, m * 3, 24, m * 13, 38); }); fill(col, c => { c.moveTo(0, 0); c.bezierCurveTo(m * 8, -17, m * 27, -17, m * 26, -2); c.bezierCurveTo(m * 26, 12, m * 9, 9, 0, 0); }); fill(d, c => { c.moveTo(m * 3, 0); c.bezierCurveTo(m * 10, -8, m * 20, -8, m * 19, -2); c.bezierCurveTo(m * 18, 5, m * 9, 4, m * 3, 0); }); } box(-5, -5.500, 10, 11, col, 4); }); for (const f of [1 / 3, 2 / 3]) bow(X0 + (X1 - X0) * f, top + 14, k * .95, '#fff3ee', '#efc4c2');

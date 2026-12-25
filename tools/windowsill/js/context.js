@@ -11,6 +11,13 @@ export async function pasteInto(view, app, plain) {
   } catch { app.toast('Your browser wants the keys for this one. Press ' + app.key('mod', 'V')); }
 }
 
+// Plain text boxes: the title, properties, the find box and the ones in dialogs
+export const isField = t => (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|url|email|password)$/.test(t.type))) && !t.disabled;
+export function fieldMenu(t, app) {
+  if (document.activeElement !== t) t.focus(); const some = t.selectionStart !== t.selectionEnd && t.type !== 'password', put = async () => { try { const s = await navigator.clipboard.readText(); t.focus(); document.execCommand('insertText', false, t.tagName === 'INPUT' ? s.replace(/\s*\n\s*/g, ' ') : s); } catch { app.toast('Your browser wants the keys for this one. Press ' + app.key('mod', 'V')); } };
+  return [some && !t.readOnly && ['cut', 'Cut', () => cut(t, 'cut'), app.key('mod', 'X')], some && ['copy', 'Copy', () => cut(t, 'copy'), app.key('mod', 'C')], !t.readOnly && ['paste', 'Paste', put, app.key('mod', 'V')], t.value && ['all', 'Select all', () => { t.focus(); t.select(); }, app.key('mod', 'A')]];
+}
+
 export function pageMenu(e, view, app) {
   const cell = e.target.closest?.('.cell');
   if (cell) { // inside a table: the table's own buttons, plus the clipboard

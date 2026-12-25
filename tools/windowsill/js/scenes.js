@@ -1,6 +1,6 @@
 // The views outside the window. Each one is painted once onto a canvas, then a few
 // small things (snow, rain, glints) move on a second canvas above it.
-// `ui` holds the page colours that go with the view.
+// `ui` holds the page colors that go with the view.
 
 const TAU = Math.PI * 2;
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -13,6 +13,18 @@ function grad(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, y
 function sky(c, w, h, stops) { c.fillStyle = grad(c, 0, 0, 0, h, stops); c.fillRect(0, 0, w, h); }
 function glow(c, x, y, r, col, a = 1) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(.4, rgba(col, a * .38)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
 function disc(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+
+// Smooth 2D noise, stacked in layers: the stuff real clouds and sand are made of.
+function mist(r) {
+  const P = new Uint8Array(512), V = new Float32Array(256); for (let i = 0; i < 256; i++) { P[i] = i; V[i] = r(); } for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = P[i]; P[i] = P[j]; P[j] = t; } for (let i = 0; i < 256; i++) P[256 + i] = P[i];
+  const one = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * f * (f * (f * 6 - 15) + 10), v = g * g * g * (g * (g * 6 - 15) + 10), a = P[i & 255] + (j & 255), b = P[(i + 1) & 255] + (j & 255), t = V[P[a & 511]], q = V[P[(a + 1) & 511]], m = V[P[b & 511]], n = V[P[(b + 1) & 511]]; const e = t + (m - t) * u; return e + (q + (n - q) * u - e) * v; };
+  return (x, y, n = 4) => { let s = 0, a = .5, t = 0; for (let i = 0; i < n; i++) { s += a * one(x, y); t += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s / t; };
+}
+const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Fills a box pixel by pixel at a small size, then lets the canvas smooth it up.
+function field(c, x, y, w, h, W, H, f) { const o = blank(W, H), q = o.getContext('2d'), m = q.createImageData(W, H), d = m.data; let k = 0; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const p = f(i / (W - 1), j / (H - 1)); d[k++] = p[0]; d[k++] = p[1]; d[k++] = p[2]; d[k++] = 255; } q.putImageData(m, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(o, x, y, w, h); }
+const ramp = stops => { const L = stops.map(([p, h]) => [p, ...hex(h)]); return (t, o) => { let i = 1; while (i < L.length - 1 && t > L[i][0]) i++; const a = L[i - 1], b = L[i], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))); o[0] = a[1] + (b[1] - a[1]) * k; o[1] = a[2] + (b[2] - a[2]) * k; o[2] = a[3] + (b[3] - a[3]) * k; }; };
+const tint = (o, c, k) => { o[0] += (c[0] - o[0]) * k; o[1] += (c[1] - o[1]) * k; o[2] += (c[2] - o[2]) * k; };
 
 // Smooth 1D noise for ridgelines.
 function ridge(r, n = 64) { const v = Array.from({ length: n + 3 }, r); return t => { const x = ((t % 1) + 1) % 1 * n, i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return lerp(v[i], v[i + 1], k); }; }
@@ -99,40 +111,38 @@ export const SCENES = {
 
   // A hazy red dusk over pink sand
   cherry: {
-    name: 'Cherry sky', sound: 'wind', dark: true,
-    tabs: ['#ff9aa2', '#f2c2a4', '#e8a5cb', '#f8dcd6'],
-    ui: { sheet: '#2c111b', ink: '#fbe8e5', muted: '#c99ca5', line: '#502736', soft: '#3d1a28', accent: '#ff949c', mark: '#7d2c43', chrome: '#4e1427', veil: 'rgba(255,233,230,.62)' },
+    name: 'Cherry sky', sound: 'wind', dark: false,
+    tabs: ['#c2243f', '#8a4a8c', '#d9604f', '#a3416a'],
+    ui: { sheet: '#fbe2e1', ink: '#3f101f', muted: '#8a5060', line: '#efc5c8', soft: '#f6d2d4', accent: '#b81f3d', mark: '#f5adb3', chrome: '#560f26', veil: 'rgba(255,232,232,.66)' },
     paint(c, w, h) {
-      const r = rng(41), u = Math.min(w, 1500), hz = h * (w < 700 ? .5 : .6), phone = w < 700;
-      sky(c, w, hz + 2, [[0, '#e29a9c'], [.2, '#efb9b0'], [.45, '#f8dcd2'], [.68, '#f4c0ba'], [.86, '#dc7580'], [1, '#c4495f']]);
-      const sx = G ? gx(.66) : w * .7, sy = G ? gy(.6) : hz * .5; glow(c, sx, sy, u * .42, '#fff3ea', .85); glow(c, w * .1, hz * .55, u * .22, '#ffeee6', .6);
-      // long torn clouds: each is a drift of thin slivers, blurred together, then a few sharper ones on top
-      const drift = (q, x, y, l, t, cols, n, a) => { for (let i = 0; i < n; i++) { const f = r() * 2 - 1, k = 1 - f * f; q.fillStyle = rgba(cols[Math.floor(r() * cols.length)], a * (.35 + r() * .65)); q.beginPath(); q.ellipse(x + f * l, y + (r() - .5) * t * (.5 + k) + Math.sin(f * 3 + x) * t * .35, l * (.1 + r() * .26), t * (.06 + r() * .16) * (.5 + k), (r() - .5) * .16, 0, TAU); q.fill(); } };
-      const red = ['#d9596d', '#e57f7d', '#cf4a67'], rose = ['#ee9c96', '#e98a90', '#f2aca0'], pale = ['#fff0e8', '#fde3da'];
-      soft(c, w, h, 17, q => {
-        for (let i = 0; i < 9; i++) drift(q, w * (i / 8), hz * (.93 + r() * .07), u * .24, u * .055, ['#b93d55', '#c94c62', '#d4606f'], 15, .6);
-        for (const [x, y, l, t] of [[.04, .12, .2, .1], [.27, .2, .15, .06], [.92, .1, .2, .1], [.99, .46, .15, .1], [.01, .52, .13, .08], [.5, .05, .18, .05]]) { drift(q, w * x, hz * y, u * l, u * t, red, 17, .62); drift(q, w * x + u * .03, hz * y - u * t * .62, u * l * .95, u * t * .7, pale, 9, .7); }
-        drift(q, w * .22, 0, u * .11, u * .04, ['#a884bd'], 9, .5); drift(q, w * .8, hz * .02, u * .09, u * .03, ['#b58cc0'], 8, .45);
-        for (let i = 0; i < 6; i++) drift(q, w * (i / 5), hz * (.66 + r() * .16), u * .18, u * .035, rose, 9, .5);
+      const r = rng(41), u = Math.min(w, 1500), hz = h * (w < 700 ? .5 : .6), phone = w < 700, S = h - hz, n = mist(r), o = [0, 0, 0], as = w / u;
+      // the sky: warm pink air with torn coral clouds that flatten and redden toward the horizon
+      const air = ramp([[0, '#f0959c'], [.22, '#f6b1b4'], [.48, '#fad0cf'], [.72, '#f7b3b4'], [.88, '#ea7c86'], [1, '#d94f63']]), coral = hex('#ec6b70'), rose = hex('#cf3f5b'), peach = hex('#ffc3a6'), pale = hex('#ffe9e5'), violet = hex('#a06cb4');
+      const W1 = Math.round(Math.min(760, w / 2)), H1 = Math.max(60, Math.round(W1 * hz / w));
+      field(c, 0, 0, w, hz + 2, W1, H1, (x, y) => {
+        air(y, o); const d = 1 / (1.22 - y), X = (x - .5) * as * d * 2.1 + 7, Y = d * 2.5, wx = n(X * .9 + 3, Y * .9 + 5, 2) - .5, wy = n(X * .9 + 31, Y * .9 + 11, 2) - .5;
+        const m = n(X * .95 + wx * 1.5, Y * 1.75 + wy * 1.3, 5), hi = n(X * .95 + wx * 1.5 + .05, Y * 1.75 + wy * 1.3 + .16, 5), edge = Math.abs(x - .5) * 2;
+        const k = step(.47, .69, m + edge * .05 + (y > .8 ? (y - .8) * .5 : 0)); tint(o, pale, step(.52, .34, m) * .55 * (1 - y * .6)); tint(o, peach, step(.4, .54, m) * step(.68, .54, m) * .62); tint(o, coral, k * .84); tint(o, rose, step(.6, .8, m + edge * .03) * .72);
+        tint(o, pale, step(0, .07, m - hi) * step(.43, .6, m) * .34); tint(o, violet, step(.6, .74, n(X * .6 + 50, Y * .8 + 20, 3)) * step(.55, .05, y) * .6); return o;
       });
-      // a few torn edges catch the light
-      soft(c, w, h, 7, q => { for (const [x, y, l] of [[.07, .19, .13], [.94, .17, .13], [.02, .62, .12], [.96, .6, .12], [.14, .8, .14], [.86, .82, .14]]) { drift(q, w * x, hz * y, u * l, u * .02, red, 9, .5); drift(q, w * x - u * .012, hz * y - u * .016, u * l * .9, u * .011, pale, 6, .75); } });
-      if (G) { soft(c, w, h, 11, q => { for (const [x, y, l, t, k] of [[.12, .3, .16, .2, 0], [.36, .16, .13, .12, 0], [.93, .3, .13, .2, 0], [.46, .95, .3, .18, 1], [.06, .92, .16, .18, 1], [.95, .92, .16, .18, 1]]) { drift(q, gx(x), gy(y), (G.r - G.l) * l, gs(t * 1.5), k ? ['#c94c62', '#d9596d'] : red, 15, .62); drift(q, gx(x) + 8, gy(y) - gs(t), (G.r - G.l) * l * .9, gs(t * .8), pale, 8, .75); } }); disc(c, sx, sy, gs(.14), '#fff8ef'); birds(c, gx(.42), gy(.42), gs(.05), '#7c2340'); }
-      // the sand: pale and misty far away, plum at your feet
-      const S = h - hz, dune = (x, y, l, t, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - l, y); c.bezierCurveTo(x - l * .55, y, x - l * .28, y - t, x, y - t); c.bezierCurveTo(x + l * .2, y - t, x + l * .5, y, x + l, y); c.closePath(); c.fill(); };
-      dune(w * .16, hz + 3, u * .2, u * .03, '#d98896'); dune(w * .86, hz + 3, u * .26, u * .022, '#d27b8c'); dune(w * (phone ? .6 : .97), hz + 3, u * .14, u * .034, '#c96a7f');
-      c.fillStyle = grad(c, 0, hz, 0, h, [[0, '#fbdcd8'], [.1, '#f2c3c5'], [.34, '#dc93a6'], [.66, '#ae5376'], [1, '#6f2446']]); c.fillRect(0, hz, w, S);
-      soft(c, w, h, 8, q => { q.fillStyle = 'rgba(255,238,232,.75)'; q.fillRect(0, hz - S * .012, w, S * .035); for (let i = 0; i < 14; i++) { const t = r(), y = hz + S * (.05 + t * t * .9); q.fillStyle = i % 2 ? 'rgba(255,214,214,.2)' : 'rgba(108,30,66,.16)'; q.beginPath(); q.ellipse(w * r(), y, u * (.12 + t * .22), S * (.012 + t * .04), 0, 0, TAU); q.fill(); } });
-      const hill = (y0, amp, f, p, top, low, d) => { c.beginPath(); c.moveTo(-4, h); for (let x = -4; x <= w + 8; x += 8) { const z = x / u; c.lineTo(x, y0 - amp * (Math.sin(z * f + p) * .7 + Math.sin(z * f * 2.3 + p * 1.7) * .3)); } c.lineTo(w + 8, h); c.closePath(); c.fillStyle = grad(c, 0, y0 - amp, 0, y0 + d, [[0, top], [1, low]]); c.fill(); };
-      hill(hz + S * .13, S * .025, 5.2, .6, 'rgba(255,226,222,.75)', 'rgba(226,156,172,0)', S * .16); hill(hz + S * .3, S * .05, 4.1, 2.1, 'rgba(246,196,204,.75)', 'rgba(198,112,142,0)', S * .24); hill(hz + S * .55, S * .07, 3.3, 4.4, 'rgba(222,150,174,.7)', 'rgba(150,66,104,0)', S * .32); hill(hz + S * .84, S * .06, 2.8, .2, 'rgba(178,92,128,.7)', 'rgba(100,32,68,0)', S * .3);
-      const dark = [[0, '#c9788c'], [1, '#541634']], lit = [[0, '#fff0ec'], [1, '#d98aa4']];
-      for (let y = 0; y < 1;) { const t = y, k = .5 + t * t * 13 + t * 7, Y = hz + 4 + S * t, step = k * 4.6; for (let x = -step * r(); x < w + step; x += step * (.55 + r() * .7)) { const l = k * (1.5 + r() * 2.1), b = k * (.4 + r() * .5), z = Y + (r() - .5) * k * 2.6, v = (r() - .5) * k * 1.7; c.fillStyle = mix(dark[0][1], dark[1][1], t); c.globalAlpha = .15 + t * .19; c.beginPath(); c.moveTo(x - l, z); c.quadraticCurveTo(x, z + b * 2.4 + v, x + l, z + v * .5); c.quadraticCurveTo(x, z + b * .5 + v, x - l, z); c.fill(); c.fillStyle = mix(lit[0][1], lit[1][1], t); c.globalAlpha = .3 - t * .08; c.beginPath(); c.moveTo(x - l, z - .6); c.quadraticCurveTo(x, z + b * .4 + v, x + l, z + v * .5 - .6); c.quadraticCurveTo(x, z - b * .55 + v, x - l, z - .6); c.fill(); } y += (k * 1.7) / S; } c.globalAlpha = 1;
+      const sx = G ? gx(.6) : w * .62, sy = G ? gy(.62) : hz * .56; glow(c, sx, sy, u * .4, '#ffece6', .55); glow(c, w * .5, hz, u * .5, '#ff8b94', .32);
+      if (G) birds(c, gx(.42), gy(.4), gs(.05), '#8a2140');
+      // the sand: pale and powdery, lit from the glow, with long rosy streaks swept across it
+      const ground = ramp([[0, '#fbe0de'], [.12, '#f6cdd0'], [.45, '#e9adb8'], [1, '#cf8199']]), streak = hex('#dd5c7d'), W2 = Math.round(Math.min(1100, w * .75)), H2 = Math.max(60, Math.round(W2 * S / w));
+      field(c, 0, hz, w, S + 1, W2, H2, (x, y) => {
+        ground(y, o); const d = 1 / (y + .085), X = (x - .5) * as * d * 1.25, Y = d * 1.6, f = Math.min(1, y * 3.2 + .12);
+        const e = Math.min(1, 1.5 / d), b = n(X * 34 + 9, Y * 13, 3) * e, b2 = n(X * 34 + 9.3, Y * 13 + .3, 3) * e, p1 = n(X * 4 + 40, Y * 2.4 + 8, 3), p2 = n(X * 4 + 40.14, Y * 2.4 + 8.2, 3), g = (b - b2) * f * .5 + (p1 - p2) * .42, z = n(X * 1.1 + 60, Y * 1.5 + 4, 3); tint(o, streak, step(.55, .74, n(X * .75 + Y * .55 + 90, Y * 1.9 - X * .1, 4)) * .34 * step(0, .1, y)); tint(o, pale, step(.52, .74, z) * .5); const l = g * 135; o[0] += l * .8; o[1] += l; o[2] += l; return o;
+      });
+      soft(c, w, h, 9, q => { q.fillStyle = 'rgba(255,240,238,.7)'; q.fillRect(0, hz - S * .008, w, S * .024); });
+      // grains, and the ones that sparkle
+      for (let i = 0; i < w * S / 95; i++) { const t = r() ** .7; c.fillStyle = r() > .5 ? 'rgba(255,244,242,.3)' : 'rgba(140,52,84,.17)'; c.fillRect(w * r(), hz + S * (.03 + t * .97), .8 + t * .9, .7 + t * .6); }
+      for (let i = 0; i < 260; i++) { const t = r(), y = hz + S * (.06 + t * .94), a = r(); c.fillStyle = `rgba(255,250,248,${.35 + a * .5})`; c.beginPath(); c.arc(w * r(), y, .5 + t * a * 1.1, 0, TAU); c.fill(); }
       // cherry trees, dark against all that light
       const tree = (x, y, s, f, col, fr) => { c.save(); c.translate(x, y); c.scale(f * s / 100, s / 100); c.fillStyle = 'rgba(92,24,56,.3)'; c.beginPath(); c.ellipse(14, 4.4, 46, 3.4, 0, 0, TAU); c.fill(); c.strokeStyle = col; c.lineCap = 'round'; const tips = [], limb = (a, b, len, ang, wd, n) => { const X = a + Math.cos(ang) * len, Y = b + Math.sin(ang) * len, m = (r() - .5) * len * .35; c.lineWidth = wd; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo((a + X) / 2 - Math.sin(ang) * m, (b + Y) / 2 + Math.cos(ang) * m, X, Y); c.stroke(); if (!n) { tips.push([X, Y]); return; } const q = n > 2 ? 3 : 2; for (let i = 0; i < q; i++) limb(X, Y, len * (.66 + r() * .16), ang + (i - (q - 1) / 2) * (.62 + r() * .22) + (r() - .5) * .2, wd * .62, n - 1); }; limb(0, 2, 30, -1.45, 6.4, 4);
         for (const [X, Y] of tips) if (r() > .3) { c.fillStyle = col; for (let i = 0; i < 2; i++) { c.save(); c.translate(X + (r() - .5) * 8, Y + (r() - .5) * 6); c.rotate(r() * TAU); c.beginPath(); c.ellipse(0, 0, 4.6, 1.9, 0, 0, TAU); c.fill(); c.restore(); } if (r() > .42) { const l = 4 + r() * 4; c.lineWidth = .7; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - 1.6, Y + l); c.moveTo(X, Y); c.lineTo(X + 2.2, Y + l + 1); c.stroke(); c.fillStyle = fr; c.beginPath(); c.arc(X - 1.6, Y + l + 1.6, 2.1, 0, TAU); c.arc(X + 2.4, Y + l + 2.6, 2.1, 0, TAU); c.fill(); } } c.restore(); };
       if (phone) { tree(w * .1, hz + S * .03, u * .17, 1, '#5a1733', '#d92f4e'); } else { tree(w * .072, hz + S * .15, u * .15, 1, '#4b112a', '#e0304f'); tree(w * .175, hz + S * .035, u * .055, -1, '#8d3553', '#d8465f'); tree(w * .915, hz + S * .09, u * .115, -1, '#551631', '#e0304f'); tree(w * .82, hz + S * .025, u * .04, 1, '#a04a65', '#d8465f'); birds(c, w * .87, hz * .5, u * .009, '#8a2f4c'); }
     },
-    move: { kind: 'petals', n: 22, col: '#fff1ee', alt: '#c23a55' },
+    move: { kind: 'petals', n: 22, col: '#fff1ee', alt: '#c8294a' },
   },
 
   moonlake: {
@@ -388,7 +398,7 @@ export const INNER = {
   lantern: ['M12 21.500L1 9.500C4 5.500 7.700 3 12 3s8 2.500 11 6.500zM12 6.200l-.7 9.500h1.400zM6.600 8.300l3.300 7.600 1-.5-2.800-7.900zM17.400 8.300l-1.500-.8-2.800 7.900 1 .5z', 'M12.500 1c1 4.500 7 7.500 7 13.700A7.500 7.500 0 0 1 12 22.500a7.500 7.500 0 0 1-7.500-7.800c0-3 1.500-5.200 3-6.700.2 1.800.9 2.900 2 3.500C9.300 7.500 10.300 3.700 12.500 1zM12 14.500c-1.700 1.700-2.500 2.700-2.500 4a2.500 2.500 0 0 0 5 0c0-1.300-.8-2.300-2.500-4z'],
 };
 
-// Colours for a photo of your own: light or dark page, accent taken from the photo.
+// Colors for a photo of your own: light or dark page, accent taken from the photo.
 export function photoUI(img) {
   const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 40, 40);
   const d = x.getImageData(0, 0, 40, 40).data; let L = 0, best = [0, 0, 0, 0]; const bins = {};
@@ -403,7 +413,7 @@ export function paintScene(canvas, id, w, h, dpr = 1, glass = null, calm = false
   const s = SCENES[id]; if (!s) return; G = glass; try { s.paint(c, w, h); } finally { G = null; } grain(c, w, h, rng(2), .025);
 }
 
-// Colours of your own: every shade on the page follows from a page colour and an accent.
+// Colors of your own: every shade on the page follows from a page color and an accent.
 export function customUI(base, { sheet, accent }) {
   const lum = h => { const [r, g, b] = hex(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; }, ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, m = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(lerp(v, hex(b)[i], t)).toString(16).padStart(2, '0')).join('');
   const dark = lum(sheet) < .26, ink = m(dark ? '#ffffff' : '#101014', sheet, dark ? .06 : .08); let a = accent, n = 0; while (ratio(a, sheet) < 3.4 && n++ < 14) a = m(a, dark ? '#ffffff' : '#000000', .1); let mu = .42; while (ratio(m(ink, sheet, mu), sheet) < 4.3 && mu > .05) mu -= .04;
