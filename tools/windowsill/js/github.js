@@ -19,7 +19,7 @@ export function github({ owner, repo, branch }, key) {
   async function call(path, { method = 'GET', body, raw, okay = [] } = {}) {
     let r; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000);
     try {
-      r = await fetch(API + path, { method, cache: 'no-store', referrerPolicy: 'no-referrer', signal: stop.signal, headers: { Authorization: 'Bearer ' + key, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+      r = await fetch(API + path, { method, cache: 'no-store', referrerPolicy: 'no-referrer', signal: stop.signal, headers: { Authorization: 'Bearer ' + key, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
       if (r.ok) return raw ? await r.arrayBuffer() : await r.json();
     } catch (e) { throw new GitError('offline', String(e)); } finally { clearTimeout(t); }
     const j = await r.json().catch(() => ({})), m = j.message || ''; if (okay.includes(r.status)) return { status: r.status, message: m };
