@@ -18,9 +18,9 @@ export async function load() {
   catch (e) { console.warn('Storage is unavailable', e); db = null; persistent = false; }
 }
 export const kv = { get: async k => db ? wrap(st('kv').get(k)).catch(() => undefined) : undefined, set: async (k, v) => { if (db) await wrap(st('kv', 'readwrite').put(v, k)).catch(e => console.warn(e)); } };
-export async function saveNote(n) { notes.set(n.id, n); if (disk) return diskJob(() => saveDisk(n)); if (db) await wrap(st('notes', 'readwrite').put(n)); }
-export async function dropNote(id) { const n = notes.get(id); notes.delete(id); if (disk) return n?.path && diskJob(() => removeFile(n.path)); if (db) await wrap(st('notes', 'readwrite').delete(id)); }
-export async function readNote(id) { if (disk) return notes.get(id); if (db) { const n = await wrap(st('notes').get(id)); n ? notes.set(id, n) : notes.delete(id); return n; } }
+export async function saveNote(n) { notes.set(n.id, n); if (repo) return repo.save(n); if (disk) return diskJob(() => saveDisk(n)); if (db) await wrap(st('notes', 'readwrite').put(n)); }
+export async function dropNote(id) { const n = notes.get(id); if (repo) return n && repo.drop(n); notes.delete(id); if (disk) return n?.path && diskJob(() => removeFile(n.path)); if (db) await wrap(st('notes', 'readwrite').delete(id)); }
+export async function readNote(id) { if (repo) return repo.read(id); if (disk) return notes.get(id); if (db) { const n = await wrap(st('notes').get(id)); n ? notes.set(id, n) : notes.delete(id); return n; } }
 export async function askToKeep() { try { return await navigator.storage?.persist?.(); } catch { return false; } }
 
 // ---- names and folders
@@ -40,26 +40,28 @@ export async function addFile(blob, name) {
   let n = base + ext.toLowerCase(), i = 2; while (files.has(n)) n = `${base}-${i++}${ext.toLowerCase()}`;
   await putFile(n, blob); return n;
 }
-async function putFile(name, blob) { const f = { name, blob }; files.set(name, f); if (urls.has(name)) { URL.revokeObjectURL(urls.get(name)); urls.delete(name); } if (disk) { f.path = (disk.att ? disk.att + '/' : '') + name; return diskJob(() => writeFile(f.path, blob)); } if (db) await wrap(st('files', 'readwrite').put(f)); }
+async function putFile(name, blob) { const f = { name, blob }; files.set(name, f); if (urls.has(name)) { URL.revokeObjectURL(urls.get(name)); urls.delete(name); } const p = place(); if (p) f.path = (p.att ? p.att + '/' : '') + name; if (repo) return repo.putFile(f); if (disk) { return diskJob(() => writeFile(f.path, blob)); } if (db) await wrap(st('files', 'readwrite').put(f)); }
 export function fileUrl(src) {
   if (!src || /^(https?|data|blob):/i.test(src)) return null; let k; try { k = decodeURIComponent(src); } catch { k = src; } const f = fileFor(k); if (!f?.blob) return null; const u = f.path || f.name; if (!urls.has(u)) urls.set(u, URL.createObjectURL(f.blob)); return urls.get(u);
 }
 // Pictures are looked up by name. When a folder holds two with one name, the path decides.
 function fileFor(k) { const b = k.split('/').pop(), f = files.get(b); if (!f?.twins) return f; const t = '/' + k.replace(/^(\.\.?\/)+/, ''); return [f, ...f.twins].find(x => ('/' + x.path).endsWith(t)) || f; }
 export const hasFile = src => { if (!src || /^(https?|data|blob):/i.test(src)) return false; try { return !!fileFor(decodeURIComponent(src)); } catch { return !!fileFor(src); } };
-export async function blobOf(f) { if (!f.blob && f.handle) { const x = await f.handle.getFile(), t = TYPES[extOf(f.name)]; f.blob = t && x.type !== t ? x.slice(0, x.size, t) : x; } return f.blob; }
+export async function blobOf(f) { if (!f.blob && repo) f.blob = await repo.fetchBlob(f); if (!f.blob && f.handle) { const x = await f.handle.getFile(), t = TYPES[extOf(f.name)]; f.blob = t && x.type !== t ? x.slice(0, x.size, t) : x; } return f.blob; }
 // In a folder, pictures are read when a note needs them. True when something new was read.
-export async function warm(body) { if (!disk) return false; let got = false; await Promise.all([...body.matchAll(/!\[\[([^\]|\n]+)|!\[[^\]\n]*\]\(\s*<?([^)>\n]+?)>?(?:\s+"[^"\n]*")?\s*\)/g)].map(async m => { const s = (m[1] || m[2]).trim(); if (/^(https?|data|blob):/i.test(s)) return; let k = s; try { k = decodeURIComponent(s); } catch { } const f = fileFor(k); if (f && !f.blob) try { await blobOf(f); got = true; } catch { } })); return got; }
-export function linkTo(name, note) { const f = files.get(name); if (!disk || !f?.path) return name; const a = (note?.folder || '').split('/').filter(Boolean), b = f.path.split('/'); while (a.length && b.length > 1 && a[0] === b[0]) { a.shift(); b.shift(); } return '../'.repeat(a.length) + b.join('/'); }
+export async function warm(body) { if (!place()) return false; let got = false; await Promise.all([...body.matchAll(/!\[\[([^\]|\n]+)|!\[[^\]\n]*\]\(\s*<?([^)>\n]+?)>?(?:\s+"[^"\n]*")?\s*\)/g)].map(async m => { const s = (m[1] || m[2]).trim(); if (/^(https?|data|blob):/i.test(s)) return; let k = s; try { k = decodeURIComponent(s); } catch { } const f = fileFor(k); if (f && !f.blob) try { await blobOf(f); got = true; } catch { } })); return got; }
+export function linkTo(name, note) { const f = files.get(name); if (!place() || !f?.path) return name; const a = (note?.folder || '').split('/').filter(Boolean), b = f.path.split('/'); while (a.length && b.length > 1 && a[0] === b[0]) { a.shift(); b.shift(); } return '../'.repeat(a.length) + b.join('/'); }
 
 // ---------------------------------------------------------------- a folder on the computer
 export const canFolder = 'showDirectoryPicker' in window;
 export let disk = null, busy = 0; // disk: { id, name, handle, att }
+// A GitHub repository instead (js/repo.js looks after it)
+export let repo = null; export const place = () => disk || repo; export function usePlace(r) { wipe(); repo = r; }
 let job = Promise.resolve(), onClash = () => {};
 export const whenClash = f => { onClash = f; };
 // One write at a time, in order
 function diskJob(f) { busy++; const p = job.then(f); job = p.catch(() => {}).finally(() => { busy--; }); return p; }
-const MD = /\.(md|markdown)$/i, SKIP = /^(\.|node_modules$)/, same = (a, b) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase(), split = p => { const i = p.lastIndexOf('/'); return [i < 0 ? '' : p.slice(0, i), p.slice(i + 1)]; };
+export const MD = /\.(md|markdown)$/i, SKIP = /^(\.|node_modules$)/, typeOf = p => TYPES[extOf(p)]; const same = (a, b) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase(); export const split = p => { const i = p.lastIndexOf('/'); return [i < 0 ? '' : p.slice(0, i), p.slice(i + 1)]; };
 async function dirAt(path, create) { let d = disk.handle; for (const x of path.split('/').filter(Boolean)) d = await d.getDirectoryHandle(x, { create }); return d; }
 async function stat(path) { const [d, n] = split(path); try { return await (await (await dirAt(d)).getFileHandle(n)).getFile(); } catch (e) { if (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') return null; throw e; } }
 async function writeFile(path, data) { const [d, n] = split(path), h = await (await dirAt(d, true)).getFileHandle(n, { create: true }), w = await h.createWritable(); try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch { } throw e; } return h.getFile(); }
@@ -87,18 +89,19 @@ async function walk(tell) {
   const known = new Map([...notes.values()].filter(n => n.path).map(n => [n.path, n])), seen = new Set(), changed = [], fresh = []; let done = 0;
   for (let i = 0; i < md.length; i += 48) { await Promise.all(md.slice(i, i + 48).map(async ([p, h]) => { seen.add(p); let f; try { f = await h.getFile(); } catch { return; } const n = known.get(p); if (!n) { const x = await fromFile(p, f); if (notes.has(x.id)) x.id = 'f:' + uid(); notes.set(x.id, x); fresh.push(x); } else if ((f.lastModified !== n.mtime || f.size !== n.size) && n.body === n.base) { const was = n.body; take(n, await f.text(), f); if (n.body !== was) changed.push(n); } })); done += 48; tell?.(Math.min(done, md.length), md.length); }
   const gone = [...known.values()].filter(n => !n.trashed && !seen.has(n.path) && n.body === n.base); gone.forEach(n => notes.delete(n.id));
-  const old = new Map([...files.values()].flatMap(f => [f, ...(f.twins || [])]).map(f => [f.path, f])); files.clear(); for (const [p, h] of other) { const name = p.split('/').pop(), f = old.get(p) || { name, path: p, handle: h }; delete f.twins; const a = files.get(name); if (a) (a.twins ??= []).push(f); else files.set(name, f); }
+  const old = new Map([...files.values()].flatMap(f => [f, ...(f.twins || [])]).map(f => [f.path, f])); indexFiles(other.map(([p, h]) => old.get(p) || { name: p.split('/').pop(), path: p, handle: h }));
   return { fresh, changed, gone };
 }
+export function indexFiles(L) { files.clear(); for (const f of L) { delete f.twins; const a = files.get(f.name); if (a) (a.twins ??= []).push(f); else files.set(f.name, f); } }
 const wipe = () => { notes.clear(); files.clear(); urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
 const json = async p => { try { return JSON.parse(await (await stat(p)).text()); } catch { return null; } };
 export async function openDisk({ id, name, handle }, tell) {
-  await job; const before = disk, keptN = [...notes], keptF = [...files]; disk = { id, name, handle, att: 'attachments' }; wipe();
+  await job; const before = disk; if (repo) { repo = null; wipe(); } const keptN = [...notes], keptF = [...files]; disk = { id, name, handle, att: 'attachments' }; wipe();
   try { await walk(tell); } catch (e) { disk = before; notes.clear(); files.clear(); keptN.forEach(([k, v]) => notes.set(k, v)); keptF.forEach(([k, v]) => files.set(k, v)); throw e; }
   // Follow the habits of an Obsidian vault, if this is one
   const app = await json('.obsidian/app.json'), day = await json('.obsidian/daily-notes.json'), a = app?.attachmentFolderPath; if (typeof a === 'string') disk.att = a === '/' ? '' : a.startsWith('./') ? 'attachments' : a.replace(/^\/+|\/+$/g, ''); return { daily: day && typeof day === 'object' ? day : null };
 }
-export async function closeDisk() { await job; disk = null; wipe(); await load(); }
+export async function closeDisk() { await job; disk = null; repo = null; wipe(); await load(); }
 // Looks again for changes made by other apps
 export const rescan = () => disk ? diskJob(() => walk()) : null;
 export async function browserNotes() { return db ? wrap(st('notes').getAll()) : []; }
@@ -109,11 +112,12 @@ const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'i
 const extOf = p => (/\.(\w+)$/.exec(p)?.[1] || '').toLowerCase();
 
 export const SETUP = 'windowsill-setup.json';
-export async function zipAll(setup) {
+export async function zipAll(setup, { pictures = true, plain } = {}) {
   const out = {}, used = new Set(); if (setup) out[SETUP] = strToU8(setup);
-  for (const n of live()) { let p = pathOf(n), i = 2; while (used.has(p.toLowerCase())) p = `${pathOf(n)} ${i++}`; used.add(p.toLowerCase()); out[p + '.' + (n.ext || 'md')] = [strToU8(n.body), { mtime: new Date(Math.max(n.updated || 0, 315619200000)) }]; }
-  for (const f of [...files.values()].flatMap(f => [f, ...(f.twins || [])])) out[f.path || 'attachments/' + f.name] = [new Uint8Array(await (await blobOf(f)).arrayBuffer()), { level: 0 }];
-  return new Blob([zipSync(out)], { type: 'application/zip' });
+  for (const n of live()) { let p = pathOf(n), i = 2; while (used.has(p.toLowerCase())) p = `${pathOf(n)} ${i++}`; used.add(p.toLowerCase()); out[p + '.' + (n.ext || 'md')] = [strToU8(n.body), { ...(plain ? { level: 0 } : {}), mtime: new Date(Math.max(n.updated || 0, 315619200000)) }]; }
+  if (setup && plain) out[SETUP] = [out[SETUP], { level: 0 }];
+  if (pictures) for (const f of [...files.values()].flatMap(f => [f, ...(f.twins || [])])) out[f.path || 'attachments/' + f.name] = [new Uint8Array(await (await blobOf(f)).arrayBuffer()), { level: 0 }];
+  const z = zipSync(out); return plain ? z : new Blob([z], { type: 'application/zip' });
 }
 
 // Takes files from a picker, a folder, a drop or a zip. Never overwrites: a clash keeps both.
