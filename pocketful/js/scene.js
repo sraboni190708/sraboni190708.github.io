@@ -1,9 +1,9 @@
 // The table, the matchbox and everything in it. The camera never wanders; it only frames the closed box or the open tray. Draws only when something changes.
-import { T, M, mat, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, canvasTex, plane, tree, plant } from './kit.js?v=12251519';
-import { THINGS, TINTS, make, setEnv, envelope } from './things.js?v=12251519';
-import { drawCover, need, PALS } from './cover.js?v=12251519';
-import { makePost } from './post.js?v=12251519';
-import { PLACES, build, weather, soft, matchFlame } from './places.js?v=12251519';
+import { T, M, mat, box, sph, cap, cyl, cone, tor, lathe, shape, tube, grp, canvasTex, plane, tree, plant } from './kit.js?v=12260007';
+import { THINGS, TINTS, make, setEnv, envelope } from './things.js?v=12260007';
+import { drawCover, need, PALS } from './cover.js?v=12260007';
+import { makePost } from './post.js?v=12260007';
+import { PLACES, build, weather, soft, matchFlame } from './places.js?v=12260007';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const P = Math.PI, W = 2.3, L = 3.45, H = .74, OPEN = 3.3, SC = [.62, .78, .95, 1.15]; export const TRAY = { x: .84, z: 1.38 };
 const rep = (t, a, b = a) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(a, b); return t; }, R = (q => () => (q = q * 16807 % 2147483647) / 2147483647)(913);
