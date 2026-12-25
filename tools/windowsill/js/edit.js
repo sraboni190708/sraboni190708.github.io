@@ -78,6 +78,7 @@ export function writing(app) {
 
   const lang = (name, alias, l) => LanguageDescription.of({ name, alias, support: l });
   const L = [['javascript', ['js', 'jsx', 'node', 'json'], jsxLanguage], ['typescript', ['ts', 'tsx'], typescriptLanguage], ['css', ['scss'], cssLanguage], ['html', ['xml', 'svg'], htmlLanguage], ['python', ['py'], pythonLanguage]];
+  app.inserts = SLASH.slice(BLOCKS.length - 2);
   const codeLanguages = info => { const k = info.trim().split(/\s/)[0].toLowerCase(); const f = L.find(l => l[0] === k || l[1].includes(k)); return f ? f[2] : null; };
 
   const more = insertNewlineContinueMarkupCommand({ nonTightLists: false });
@@ -116,7 +117,7 @@ export function floatingBar(app) {
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !view) return; if (b === kind) return showKinds(kinds.hidden); if (b.dataset.b) { showKinds(false); setBlock(view, b.dataset.b); } else if (b.dataset.m) toggle(b.dataset.m)(view); else if (b.classList.contains('ln')) app.askLink(); });
   const hideBar = () => { if (!bar.hidden) { bar.hidden = true; showKinds(false); } };
   const place = () => {
-    raf = 0; const v = view; if (!v || down || !v.hasFocus) return hideBar(); const r = v.state.selection.main; if (r.empty || !v.state.sliceDoc(r.from, r.to).trim()) return hideBar();
+    raf = 0; const v = view; if (!v || down || !v.hasFocus || document.querySelector('.pop.menu')) return hideBar(); const r = v.state.selection.main; if (r.empty || !v.state.sliceDoc(r.from, r.to).trim()) return hideBar();
     const f = frontRange(v.state.doc); if (f && r.from < f.to) return hideBar();
     const a = v.coordsAtPos(r.from, 1), z = v.coordsAtPos(r.to, -1); if (!a || !z) return hideBar(); const box = app.scroller.getBoundingClientRect(); if (z.bottom < box.top || a.top > box.bottom) return hideBar();
     bar.hidden = false;

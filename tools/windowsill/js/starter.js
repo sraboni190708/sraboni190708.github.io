@@ -56,7 +56,8 @@ ${T}
 
 - **${C} K** searches the names of your notes and everything in them, with the words in any order. It runs commands as well, so try typing “theme” or “export”.
 - **${C} F** finds words in the note you’re in, and **${MAC ? '⌘ ⌥ F' : 'Ctrl H'}** replaces them. The \`.*\` button turns on regular expressions, and \`$1\` or \`$<name>\` bring back what you matched.
-- The panel button, top left, has your folders, tags, calendar and bin. Notes stay in the bin for 30 days.
+- The panel button, top left, has your folders, tags, calendar and bin. Drag notes and folders to move them, and sort them with the button beside **Notes**. The bin keeps things for 30 days.
+- Right click almost anything for a menu: words, links, tables, notes, folders, even the view.
 - Your open notes wait beside the page as bookmarks. If you’d like tabs, books or a pile of paper, change it in settings, under **Page**.
 
 ## Every day
