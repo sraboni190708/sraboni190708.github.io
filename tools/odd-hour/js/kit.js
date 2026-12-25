@@ -30,7 +30,7 @@ const mesh = (g, m, p, r, s) => {
 };
 export const M = mesh;
 export const box = (w, h, d, m, p, r, k = .08) => mesh(memo(`b${w},${h},${d},${k}`, () => new RoundedBoxGeometry(w, h, d, 4, Math.min(k, w / 2.01, h / 2.01, d / 2.01))), m, p, r);
-export const sph = (r, m, p, s, rot) => mesh(memo('s' + r, () => new T.SphereGeometry(r, 32, 24)), m, p, rot, s);
+export const sph = (r, m, p, s, rot) => mesh(memo('s' + r, () => new T.SphereGeometry(r, ...(r < .1 ? [14, 10] : r < .3 ? [22, 16] : [32, 24]))), m, p, rot, s);
 export const cap = (r, h, m, p, rot, s) => mesh(memo(`c${r},${h}`, () => new T.CapsuleGeometry(r, h, 8, 20)), m, p, rot, s);
 export const cyl = (a, b, h, m, p, rot, n = 32) => mesh(memo(`y${a},${b},${h},${n}`, () => new T.CylinderGeometry(a, b, h, n)), m, p, rot);
 export const cone = (r, h, m, p, rot, n = 28) => mesh(memo(`k${r},${h},${n}`, () => new T.ConeGeometry(r, h, n)), m, p, rot);
