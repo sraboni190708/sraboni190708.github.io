@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Odd Hour</title>
+<meta name="description" content="A late-night cinema for getting things done. Your task becomes the film, you're the star, and your popcorn is the clock.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17123f">
+<meta property="og:title" content="The Odd Hour"><meta property="og:description" content="A late-night cinema for getting things done. Your task becomes the film, you're the star, and your popcorn is the clock."><meta property="og:type" content="website"><meta property="og:url" content="https://sraboni190708.github.io/tools/odd-hour/"><meta property="og:image" content="https://sraboni190708.github.io/tools/odd-hour/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600&family=Titan+One&family=Chango&family=Gochi+Hand&family=Bowlby+One&family=Creepster&family=Yellowtail&family=Audiowide&family=Rye&family=Bangers&family=Berkshire+Swash&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body data-view="street">
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="track"><i id="bar"></i></div>
+<nav id="names" aria-label="Places to sit" hidden></nav>
+<div class="top"><button id="bPip" aria-label="Pocket screen" title="Pocket screen" hidden></button><button id="bFull" aria-label="Fullscreen" title="Fullscreen"></button><button id="bSnd" title="Sound"></button><button id="bSet" aria-label="Settings" title="Settings"></button></div>
+<main id="panel" hidden></main>
+<div id="brk" hidden><i></i><span id="tip"></span><small>Breathe in as it grows, out as it shrinks</small></div>
+<div id="hud" hidden><button id="drift">I drifted off</button><button id="coat">Coat check</button><button id="scn">Scenes</button><button id="time" title="Tap to switch between rough and exact"></button><button id="pause">Pause</button><button id="leave">Leave</button></div>
+<div id="toast" role="status"></div>
+<div id="curtain" aria-hidden="true"><i></i><i></i></div>
+<div id="lead" hidden></div>
+<dialog id="dlg"><img id="face" src="img/usher.png" alt=""><div class="slip" id="slip"></div></dialog>
+<div id="load"><b>The Odd Hour</b><i></i><p>Warming up the projector</p></div>
+<noscript>This cinema needs JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body></html>
