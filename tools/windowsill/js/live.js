@@ -1,5 +1,5 @@
 // Live preview: the text stays plain Markdown, the symbols step aside until you reach them.
-import { StateField, StateEffect, EditorView, ViewPlugin, Decoration, WidgetType, syntaxTree, ensureSyntaxTree, HighlightStyle, syntaxHighlighting, tags as t, EditorSelection, Prec, keymap } from './vendor.js';
+import { EditorState, StateField, StateEffect, EditorView, ViewPlugin, Decoration, WidgetType, syntaxTree, ensureSyntaxTree, HighlightStyle, syntaxHighlighting, tags as t, EditorSelection, Prec, keymap } from './vendor.js';
 import { embedDom, isImageUrl } from './embeds.js';
 import { inline, html } from './render.js';
 
@@ -24,7 +24,46 @@ const setFocus = StateEffect.define();
 const focused = StateField.define({ create: () => false, update: (v, tr) => { for (const e of tr.effects) if (e.is(setFocus)) v = e.value; return v; } });
 const FRONT = /^---[ \t]*\n(?:[\s\S]*?\n)?---[ \t]*(?=\n|$)/;
 export function frontRange(doc) { if (doc.lines < 2 || !/^---[ \t]*$/.test(doc.line(1).text)) return null; const m = FRONT.exec(doc.sliceString(0, Math.min(doc.length, 20000))); return m ? { from: 0, to: m[0].length } : null; }
-const touches = (state, from, to) => state.field(focused) && state.selection.ranges.some(r => r.from <= to && r.to >= from);
+// Where the symbols are showing. While someone is still picking words this stays as it was, so nothing moves under the pointer.
+const hold = StateEffect.define(), NONE = [];
+const seen = StateField.define({
+  create: () => ({ held: false, at: NONE }),
+  update(v, tr) {
+    let held = v.held; for (const e of tr.effects) if (e.is(hold)) held = e.value; if (tr.docChanged) held = false;
+    let at = v.at; if (!held) { const now = tr.state.field(focused) ? tr.state.selection.ranges : NONE; if (now.length !== at.length || now.some((r, i) => r.from !== at[i].from || r.to !== at[i].to)) at = now; }
+    return held === v.held && at === v.at ? v : { held, at };
+  },
+});
+export const picking = state => !!state.field(seen, false)?.held;
+export const shownMoved = u => u.startState.field(seen, false) !== u.state.field(seen, false);
+const showing = state => state.field(seen).at;
+const touches = (state, from, to) => showing(state).some(r => r.from <= to && r.to >= from);
+
+let finger = false; // the last press was a finger or pen, so the phone's own handles may still be moving
+const PRESS = 450, LIFT = 350; // long enough for a second click, or for the handles to come to rest
+const patience = ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.view = view; this.down = false; this.timer = 0; this.on = [];
+    const w = (n, f) => { addEventListener(n, f, true); this.on.push([n, f]); };
+    w('mouseup', e => { if (this.down && !e.button) this.up(e.detail); }); w('dragend', () => this.down && this.up(3)); w('mousemove', e => { if (this.down && !finger && !(e.buttons & 1)) this.up(3); });
+    const lift = e => { if (finger && this.down && !e.touches.length) { this.down = false; this.wait(LIFT); } }; w('touchend', lift); w('touchcancel', lift);
+  }
+  // a note opened while the page already had the cursor never hears that it is focused
+  wake() { if (this.view.hasFocus && !this.view.state.field(focused)) this.view.dispatch({ effects: setFocus.of(true) }); }
+  press() { clearTimeout(this.timer); this.down = true; this.t = performance.now(); this.set(true); this.wake(); }
+  // a drag or a third click is finished; after one or two clicks another may follow
+  up(clicks) { this.down = false; const done = clicks > 2 || (clicks < 2 && !this.view.state.selection.main.empty); this.wait(done ? 0 : Math.max(0, PRESS - (performance.now() - this.t))); }
+  wait(ms) { clearTimeout(this.timer); if (ms) this.timer = setTimeout(() => this.set(false), ms); else this.set(false); }
+  set(v) { if (picking(this.view.state) !== v) this.view.dispatch({ effects: hold.of(v) }); }
+  update(u) { if (finger && !this.down && u.selectionSet && picking(u.state)) this.wait(LIFT); }
+  destroy() { clearTimeout(this.timer); this.on.forEach(([n, f]) => removeEventListener(n, f, true)); }
+}, { eventObservers: {
+  pointerdown(e) { finger = e.pointerType !== 'mouse'; },
+  touchstart() { finger = true; this.press(); },
+  mousedown(e) { if (!finger && !e.button) this.press(); },
+  keydown(e) { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) { finger = false; if (!this.down) this.wait(0); this.wake(); } },
+} });
+const handles = EditorState.transactionExtender.of(tr => finger && tr.selection && !tr.docChanged && !tr.selection.main.empty && tr.isUserEvent('select') ? { effects: hold.of(true) } : null);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -150,7 +189,7 @@ class Nothing extends WidgetType { eq() { return true; } toDOM() { return el('di
 const version = StateField.define({ create: () => 0, update: (v, tr) => tr.effects.some(e => e.is(refresh)) ? v + 1 : v });
 const blockField = StateField.define({
   create: s => blocks(s),
-  update(v, tr) { if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(refresh) || e.is(setFocus)) || syntaxTree(tr.state) !== syntaxTree(tr.startState)) return blocks(tr.state); return v; },
+  update(v, tr) { if (tr.docChanged || showing(tr.state) !== showing(tr.startState) || tr.effects.some(e => e.is(refresh)) || syntaxTree(tr.state) !== syntaxTree(tr.startState)) return blocks(tr.state); return v; },
   provide: f => [EditorView.decorations.from(f)],
 });
 
@@ -205,7 +244,7 @@ class Word extends WidgetType { constructor(k) { super(); this.k = k; } eq(o) { 
 
 const inlinePlugin = ViewPlugin.fromClass(class {
   constructor(v) { Object.assign(this, inlineDeco(v)); this.tree = syntaxTree(v.state); }
-  update(u) { if (u.docChanged || u.selectionSet || u.viewportChanged || syntaxTree(u.state) !== this.tree || u.transactions.some(t => t.effects.some(e => e.is(refresh) || e.is(setFocus)))) { if (u.view.composing && !u.docChanged) return; Object.assign(this, inlineDeco(u.view)); this.tree = syntaxTree(u.state); } }
+  update(u) { if (u.docChanged || showing(u.state) !== showing(u.startState) || (host.focusMode && u.selectionSet) || u.viewportChanged || syntaxTree(u.state) !== this.tree || u.transactions.some(t => t.effects.some(e => e.is(refresh) || e.is(setFocus)))) { if (u.view.composing && !u.docChanged) return; Object.assign(this, inlineDeco(u.view)); this.tree = syntaxTree(u.state); } }
 }, { decorations: p => p.deco, provide: p => EditorView.atomicRanges.of(v => v.plugin(p)?.atom || Decoration.none) });
 
 const codeColors = syntaxHighlighting(HighlightStyle.define([
@@ -225,4 +264,4 @@ const clicks = EditorView.domEventHandlers({
 // Backspace right after a picture or embed removes it in one go
 const eatEmbed = Prec.high(keymap.of([{ key: 'Backspace', run(view) { const { state } = view, r = state.selection.main; if (!r.empty) return false; const l = state.doc.lineAt(r.head); if (r.head !== l.from || l.number === 1) return false; const p = state.doc.line(l.number - 1); if (!IMG_LINE.test(p.text) && !WIKI_LINE.test(p.text)) return false; view.dispatch({ selection: { anchor: p.from, head: p.to } }); return true; } }]));
 
-export const livePreview = [focused, version, EditorView.focusChangeEffect.of((_, f) => setFocus.of(f)), blockField, inlinePlugin, codeColors, clicks, eatEmbed];
+export const livePreview = [focused, seen, handles, patience, version, EditorView.focusChangeEffect.of((_, f) => setFocus.of(f)), blockField, inlinePlugin, codeColors, clicks, eatEmbed];

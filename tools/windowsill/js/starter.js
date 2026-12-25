@@ -14,7 +14,7 @@ export const GUIDE = { title: 'Welcome to your windowsill', body: `Pull up a cha
 ## Try it right here
 
 - [x] Open this note
-- [ ] Tick this box
+- [ ] Check this box
 - [ ] Select **these words** and pick a format
 - [ ] Click into the table below and change a cell
 - [ ] Change the theme with the little landscape button, up top
@@ -29,14 +29,14 @@ It’s all Markdown, but the symbols hide until your cursor comes near. You can 
 | \`-\` or \`1.\` | A list. Tab moves a line in, Shift Tab moves it out |
 | \`- [ ]\` | A to-do |
 | \`>\` | A quote |
-| \`> [!note]\` | A coloured box, like the one up there. Try tip or warning, too |
+| \`> [!note]\` | A colored box, like the one up there. Try tip or warning, too |
 | \`**bold**\` and \`*italic*\` | **bold** and *italic* |
 | \`==highlight==\` | ==highlight== |
 | \`~~crossed out~~\` | ~~crossed out~~ |
 | \`---\` | A divider, drawn to match your theme |
 | \`/date\` or \`/time\` | Today’s date, or the time |
 
-Three backticks make a code block, with colours and a copy button:
+Three backticks make a code block, with colors and a copy button:
 
 ${T}js
 const today = 'a good day to write'
@@ -55,22 +55,23 @@ ${T}
 ## Finding things
 
 - **${C} K** searches the names of your notes and everything in them, with the words in any order. It runs commands as well, so try typing “theme” or “export”.
-- **${C} F** finds words in the note you’re in, and **${MAC ? '⌘ ⌥ F' : 'Ctrl H'}** replaces them. The \`.*\` button turns on regular expressions, and \`$1\` or \`$<name>\` bring back what you matched.
-- The panel button, top left, has your folders, tags, calendar and bin. Drag notes and folders to move them, and sort them with the button beside **Notes**. The bin keeps things for 30 days.
+- **${C} F** finds words in the note you’re in, and **${MAC ? '⌘ ⌥ F' : 'Ctrl H'}** replaces them. Drag the box out of the way if it covers something.
+- If you know regular expressions, the \`.*\` button in that box turns them on. If you don’t, you’ll never need it.
+- The panel button, top left, has your folders, tags, calendar and trash. Drag notes and folders to move them, and sort them with the button beside **Notes**. The trash keeps things for 30 days.
 - Right click almost anything for a menu: words, links, tables, notes, folders, even the view.
 - Your open notes wait beside the page as bookmarks. If you’d like tabs, books or a pile of paper, change it in settings, under **Page**.
 
 ## Every day
 
-- **Daily notes:** press **${A} D**, or pick a day in the calendar. You can choose their folder and a note to start from under **Daily**.
-- **Inbox:** press **${A} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
-- **Focus:** there’s a timer, a way to fade everything but your paragraph, and an “only forwards” mode for messy first drafts.
+- **Daily notes:** press **${C} ${MAC ? '⇧' : 'Shift'} D**, or pick a day in the calendar. You can choose their folder and a note to start from under **Daily**.
+- **Inbox:** press **${C} ${MAC ? '⇧' : 'Shift'} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
+- **Focus:** there’s a timer, a way to fade everything but your paragraph, and an “only forward” mode for messy first drafts.
 
 ## Make it yours
 
 The landscape button, up top, opens your settings.
 
-- **Theme:** every theme comes with its own window, bullets, dividers and sound. Use your own photo if you’d rather, change the colours, or write on dots or a grid.
+- **Theme:** every theme comes with its own window, bullets, dividers and sound. Use your own photo if you’d rather, change the colors, or write on dots or a grid.
 - **Page:** the font, the text size, and how your open notes look.
 - **Sound:** rain, waves, brown noise and more, mixed the way you like, and keyboard sounds from creamy to typewriter.
 
@@ -104,12 +105,12 @@ Swipe right for your notes and left for the ones you have open. Add this page to
 | --- | --- |
 | Find a note or a command | ${C} K |
 | Start a new note | ${A} N |
-| Open today’s note | ${A} D |
-| Drop a line in your inbox | ${A} I |
+| Open today’s note | ${C} ${MAC ? '⇧' : 'Shift'} D |
+| Drop a line in your inbox | ${C} ${MAC ? '⇧' : 'Shift'} I |
 | Put this note away | ${A} W |
 | Jump to an open note | ${A} 1 to 9 |
 | Show or hide the notes panel | ${C} \\ |
-| Tick off a to-do | ${C} Enter |
+| Check off a to-do | ${C} Enter |
 
 That’s everything. Now make a mess of this page.
 ` };

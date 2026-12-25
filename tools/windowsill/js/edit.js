@@ -1,7 +1,7 @@
 // The writing surface: keys, the "/" menu, the floating toolbar, pasting and dropping.
 import { EditorState, EditorView, EditorSelection, Prec, keymap, drawSelection, dropCursor, placeholder, history, historyKeymap, defaultKeymap, indentMore, indentLess, autocompletion, acceptCompletion, completionStatus, startCompletion, closeBrackets, closeBracketsKeymap, search, searchKeymap, markdown, markdownLanguage, markdownKeymap, insertNewlineContinueMarkupCommand, indentUnit, LanguageDescription, javascriptLanguage, jsxLanguage, typescriptLanguage, cssLanguage, htmlLanguage, pythonLanguage, syntaxTree, TurndownService, gfm } from './vendor.js';
-import { finder, toMatch } from './replace.js';
-import { livePreview, extraSyntax, frontRange } from './live.js';
+import { finder, toMatch, openFind, closeFind } from './replace.js';
+import { livePreview, extraSyntax, frontRange, picking } from './live.js';
 import { autoEmbeds } from './embeds.js';
 import { shift, back, leave, recount, itemAt } from './lists.js';
 
@@ -102,7 +102,7 @@ export function writing(app) {
       { key: 'Tab', run: v => completionStatus(v.state) === 'active' ? acceptCompletion(v) : shift(v, 1) || (v.state.selection.main.empty ? (insertText(v, '    '), true) : indentMore(v)), shift: v => shift(v, -1) || indentLess(v) },
       { key: 'ArrowUp', run: v => { const r = v.state.selection.main; if (!r.empty || completionStatus(v.state) === 'active') return false; const top = v.state.doc.lineAt(r.head).number === 1 && v.coordsAtPos(r.head)?.top - v.coordsAtPos(0)?.top < 4; if (top) { app.focusTitle(); return true; } return false; } },
     ])),
-    keymap.of([...closeBracketsKeymap, { key: 'Enter', run: more }, ...markdownKeymap, ...searchKeymap.filter(k => k.key !== 'Mod-d' && k.key !== 'Mod-Alt-g'), ...historyKeymap, ...defaultKeymap.filter(k => !/^(Mod-Enter|Alt-l|Mod-i|Mod-Alt-\\)$/.test(k.key))]),
+    keymap.of([...closeBracketsKeymap, { key: 'Enter', run: more }, ...markdownKeymap, { key: 'Mod-f', run: v => (openFind(v), true), scope: 'editor search-panel' }, { key: 'Escape', run: closeFind, scope: 'editor search-panel' }, ...searchKeymap.filter(k => !/^(Mod-d|Mod-Alt-g|Mod-f|Escape)$/.test(k.key)), ...historyKeymap, ...defaultKeymap.filter(k => !/^(Mod-Enter|Alt-l|Mod-i|Mod-Alt-\\)$/.test(k.key))]),
   ];
 }
 
@@ -117,7 +117,7 @@ export function floatingBar(app) {
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !view) return; if (b === kind) return showKinds(kinds.hidden); if (b.dataset.b) { showKinds(false); setBlock(view, b.dataset.b); } else if (b.dataset.m) toggle(b.dataset.m)(view); else if (b.classList.contains('ln')) app.askLink(); });
   const hideBar = () => { if (!bar.hidden) { bar.hidden = true; showKinds(false); } };
   const place = () => {
-    raf = 0; const v = view; if (!v || down || !v.hasFocus || document.querySelector('.pop.menu')) return hideBar(); const r = v.state.selection.main; if (r.empty || !v.state.sliceDoc(r.from, r.to).trim()) return hideBar();
+    raf = 0; const v = view; if (!v || down || picking(v.state) || !v.hasFocus || document.querySelector('.pop.menu:not(.leaving)')) return hideBar(); const r = v.state.selection.main; if (r.empty || !v.state.sliceDoc(r.from, r.to).trim()) return hideBar();
     const f = frontRange(v.state.doc); if (f && r.from < f.to) return hideBar();
     const a = v.coordsAtPos(r.from, 1), z = v.coordsAtPos(r.to, -1); if (!a || !z) return hideBar(); const box = app.scroller.getBoundingClientRect(); if (z.bottom < box.top || a.top > box.bottom) return hideBar();
     bar.hidden = false;

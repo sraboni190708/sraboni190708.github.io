@@ -17,7 +17,9 @@ export function matches(o, doc, most = Infinity) { const out = []; if (!o.find |
 export const changesFor = (o, L) => L.map(m => ({ from: m.from, to: m.to, insert: becomes(o, m) }));
 
 const last = { find: '', swap: '', exact: false, word: false, pattern: false, open: false }; let spot = null; export const query = () => ({ ...last });
-export function openFind(view, replace) { if (replace) last.open = true; view.focus(); openSearchPanel(view); const p = view.dom.querySelector('.finder'); p?.show?.(); }
+export function openFind(view, replace) { const was = view.dom.querySelector('.finder'); if (was?.going) { clearTimeout(was.going); was.going = 0; was.inert = false; was.classList.remove('leaving'); } if (replace) last.open = true; view.focus(); openSearchPanel(view); const p = view.dom.querySelector('.finder'); p?.show?.(); }
+// It fades first and goes after
+export function closeFind(view) { const p = view.dom.querySelector('.finder'); if (!p) return false; view.focus(); if (p.going) return true; if (matchMedia('(prefers-reduced-motion:reduce)').matches) return closeSearchPanel(view); p.classList.add('leaving'); p.inert = true; p.going = setTimeout(() => p.isConnected && closeSearchPanel(view), 130); return true; }
 
 export const finder = app => view => {
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; }, box = el('div', 'cm-search finder'), one = el('div', 'fr'), two = el('div', 'fr'), three = el('div', 'ff'), four = el('div', 'fr'), err = el('p', 'fe');
@@ -30,7 +32,7 @@ export const finder = app => view => {
   const swap = () => { const s = view.state.selection.main, m = matches(last, view.state).find(x => x.from === s.from && x.to === s.to); if (m) { const t = becomes(last, m); view.dispatch({ changes: { from: m.from, to: m.to, insert: t }, selection: { anchor: m.from + t.length }, userEvent: 'input.replace' }); } go(); };
   const all = () => { const L = matches(last, view.state); if (!L.length) return; view.dispatch({ changes: changesFor(last, L), userEvent: 'input.replace.all' }); app.toast(`Replaced ${L.length.toLocaleString()} ${L.length === 1 ? 'place' : 'places'}`, 'Undo', () => app.undo()); };
   const wide = B('fb', 'All notes…', 'Replace in all notes', () => app.replaceEverywhere({ ...last }));
-  one.append(field, B('ft go', app.icon('up'), 'Previous', () => go(true)), B('ft go', app.icon('down'), 'Next', () => go()), B('ft shut', app.icon('x'), 'Close', () => { closeSearchPanel(view); view.focus(); }));
+  one.append(field, B('ft go', app.icon('up'), 'Previous', () => go(true)), B('ft go', app.icon('down'), 'Next', () => go()), B('ft shut', app.icon('x'), 'Close', () => closeFind(view)));
   const gap = el('i'); two.append(tog('exact', 'Aa', 'Match capitals'), tog('word', '<u>ab</u>', 'Whole words'), tog('pattern', '.*', 'Regular expression'), gap, fold); four.append(B('fb', 'Replace', 'Replace this one', swap), B('fb', 'Replace all', 'Replace all in this note', all), wide); three.append(r, four); box.append(one, err, two, three); box.show = show;
   // It floats over the page. Pick it up anywhere that isn't a button or a box to move it out of the way.
   const put = (x, y) => { const w = box.offsetWidth, h = box.offsetHeight; spot = [Math.max(8, Math.min(innerWidth - w - 8, x)), Math.max(8, Math.min(innerHeight - h - 8, y))]; box.style.left = spot[0] + 'px'; box.style.top = spot[1] + 'px'; box.style.right = 'auto'; };
