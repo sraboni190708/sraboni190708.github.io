@@ -89,7 +89,7 @@ You choose. Press the name at the top of the notes panel to switch between them:
 
 - **This browser** is where you start. Everything saves by itself, and nothing leaves your device.
 - **A folder on your computer.** Choose **Open a folder**, and every edit saves straight to the real files. An Obsidian vault works, too. You’ll need Chrome, Edge or Opera for this one.
-- **A GitHub repository.** Choose **Sync with GitHub** and follow the steps. It syncs every 5 minutes, and **${C} S** syncs right away.
+- **A GitHub repository.** Choose **Sync with GitHub** and follow the steps. It syncs every 5 minutes, and **${C} S** syncs right away. If you changed the same line in two places, you get both, one after the other.
 
 The line at the bottom of the page always says where your note is saved. Done with a folder or repository? **Remove from this list** makes the app forget it, and your files stay where they are.
 

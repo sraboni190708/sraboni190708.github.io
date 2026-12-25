@@ -38,21 +38,22 @@ function lines(base, mine, theirs) {
   out.push(...base.slice(at)); return out;
 }
 
-// The properties at the top must stay valid: one line per name. Tags are pooled; for the rest, `mine` wins.
+// The properties at the top must stay valid: one value per name. Lists are pooled. When both sides changed a single
+// value, `mine` stays in the property and the other one is handed back in `extra`, to become a line of text below.
 const front = s => { const m = /^---\n([\s\S]*?)\n?---(?=\n|$)/.exec(s); return m ? [m[1], s.slice(m[0].length)] : [null, s]; };
-function props(base, mine, theirs) {
+function props(base, mine, theirs, extra) {
   const parse = s => { const m = new Map(); let k = ''; for (const l of (s || '').split('\n')) { const x = /^([^\s:#-][^:]*):/.exec(l); if (x) { k = x[1].trim(); m.set(k, [l]); } else if (k) m.get(k).push(l); else if (l.trim()) m.set('\0' + l, [l]); } return m; }, B = parse(base), M = parse(mine), T = parse(theirs), out = [];
-  const list = L => { const v = L[0].slice(L[0].indexOf(':') + 1).trim(), r = L.slice(1).filter(x => /^\s*-\s/.test(x)).map(x => x.replace(/^\s*-\s+/, '')); return r.length ? r : v.replace(/^\[|\]$/g, '').split(',').map(x => x.trim()).filter(Boolean); }, eq = (a, b) => (a || []).join('\n') === (b || []).join('\n');
-  for (const k of new Set([...T.keys(), ...M.keys()])) { const b = B.get(k), m = M.get(k), t = T.get(k); if (eq(m, t)) out.push(...m); else if (eq(m, b)) { if (t) out.push(...t); } else if (eq(t, b)) { if (m) out.push(...m); } else if (!m || !t) out.push(...(m || t)); else if (/^(tags?|aliases)$/i.test(k)) { const all = [...new Set([...list(t), ...list(m)])]; out.push(...(m.length > 1 ? [m[0], ...all.map(x => '  - ' + x)] : [`${k}: [${all.join(', ')}]`])); } else out.push(...m); }
+  const list = L => { const v = L[0].slice(L[0].indexOf(':') + 1).trim(), r = L.slice(1).filter(x => /^\s*-\s/.test(x)).map(x => x.replace(/^\s*-\s+/, '')); return r.length ? r : v.replace(/^\[|\]$/g, '').split(',').map(x => x.trim()).filter(Boolean); }, says = L => (L[0].slice(L[0].indexOf(':') + 1) + L.slice(1).join('')).trim(), many = L => /^[^:]*:\s*\[.*\]\s*$/.test(L[0]) || (/:\s*$/.test(L[0]) && L.slice(1).some(x => /^\s*-\s/.test(x))), eq = (a, b) => (a || []).join('\n') === (b || []).join('\n');
+  for (const k of new Set([...T.keys(), ...M.keys()])) { const b = B.get(k), m = M.get(k), t = T.get(k); if (eq(m, t)) out.push(...m); else if (eq(m, b)) { if (t) out.push(...t); } else if (eq(t, b)) { if (m) out.push(...m); } else if (!m || !t) out.push(...(m || t)); else if (/^(tags?|aliases)$/i.test(k) || (many(m) && many(t))) { const all = [...new Set([...list(t), ...list(m)])]; out.push(...(m.length > 1 ? [m[0], ...all.map(x => '  - ' + x)] : [`${k}: [${all.join(', ')}]`])); } else if (!says(m)) out.push(...t); else { out.push(...m); if (says(t)) extra.push(trimEnd(t).join('\n')); } }
   return out.join('\n');
 }
 
 // base may be null when nobody knows the older text (the same note was started in two places)
 export function merge(base, mine, theirs) {
   if (mine === theirs || theirs === base) return mine; if (mine === base) return theirs;
-  const [bf, bb] = front(base ?? ''), [mf, mb] = front(mine), [tf, tb] = front(theirs); let head = '', B = bb, M = mb, T = tb;
-  if (mf !== null || tf !== null) { const p = mf === null && bf !== null && tf === bf ? null : tf === null && bf !== null && mf === bf ? null : props(bf, mf, tf); head = p === null ? '' : `---\n${p}${p ? '\n' : ''}---`; } else { B = base ?? ''; }
-  const s = x => x.split('\n'); const out = (base == null ? both(s(T), s(M)) : lines(s(B), s(M), s(T))).join('\n'); return head + out;
+  const [bf, bb] = front(base ?? ''), [mf, mb] = front(mine), [tf, tb] = front(theirs); let head = '', B = bb, M = mb, T = tb; const extra = [];
+  if (mf !== null || tf !== null) { const p = mf === null && bf !== null && tf === bf ? null : tf === null && bf !== null && mf === bf ? null : props(bf, mf, tf, extra); head = p === null ? '' : `---\n${p}${p ? '\n' : ''}---`; } else { B = base ?? ''; }
+  const s = x => x.split('\n'); const out = (base == null ? both(s(T), s(M)) : lines(s(B), s(M), s(T))).join('\n'); return extra.length ? `${head}\n\n${extra.join('\n\n')}\n\n${out.replace(/^\n+/, '')}` : head + out;
 }
 
 // Small edits that turn a into b, so a cursor elsewhere in the note stays put
