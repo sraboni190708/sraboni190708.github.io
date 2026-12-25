@@ -16,7 +16,7 @@ export const extraSyntax = {
 };
 
 // ---------------------------------------------------------------- hooks the app fills in
-export const host = { fileUrl: () => null, findNote: () => null, openNote() {}, openTag() {}, showProps: true, focusMode: '', toast() {} };
+export const host = { fileUrl: () => null, hasFile: () => false, findNote: () => null, openNote() {}, openTag() {}, showProps: true, focusMode: '', toast() {} };
 export const refresh = StateEffect.define();
 const setFocus = StateEffect.define();
 const focused = StateField.define({ create: () => false, update: (v, tr) => { for (const e of tr.effects) if (e.is(setFocus)) v = e.value; return v; } });
@@ -37,7 +37,7 @@ class Rule extends WidgetType { eq() { return true; } toDOM() { return el('span'
 class Lang extends WidgetType { constructor(l, from) { super(); this.l = l; this.from = from; } eq(o) { return o.l === this.l; } toDOM(view) { const w = el('span', 'cm-lang'); w.append(el('span', '', this.l || 'code')); const b = el('button', '', 'Copy'); b.type = 'button'; b.onmousedown = e => e.preventDefault(); b.onclick = () => { let n = syntaxTree(view.state).resolveInner(view.posAtDOM(w) + 1, 1); while (n && n.name !== 'FencedCode') n = n.parent; if (!n) return; const a = view.state.doc.lineAt(n.from), z = view.state.doc.lineAt(n.to); navigator.clipboard.writeText(view.state.sliceDoc(a.to + 1, Math.max(a.to + 1, z.from - 1))).then(() => host.toast('Code copied'), () => host.toast('Your browser blocked copying')); }; w.append(b); return w; } ignoreEvent() { return true; } }
 class Callout extends WidgetType { constructor(k) { super(); this.k = k; } eq(o) { return o.k === this.k; } toDOM() { const w = el('span', 'cm-cicon'); w.innerHTML = svg(ICON[this.k] || ICON.note); return w; } ignoreEvent() { return false; } }
 const ICON = { note: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.500c.8.8 1 1.500 1 2.500h6c0-1 .2-1.700 1-2.500A6 6 0 0 0 12 3z', idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.500c.8.8 1 1.500 1 2.500h6c0-1 .2-1.700 1-2.500A6 6 0 0 0 12 3z', warning: 'M12 4l9 16H3zM12 10v5M12 17.500v.2', quote: 'M5 17c3-1 4-3 4-6V7H4v5h4M15 17c3-1 4-3 4-6V7h-5v5h4', love: 'M12 20S4 15 4 9.500A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.500C20 15 12 20 12 20z', todo: 'M4 12l5 5L20 6' };
-class InlineImg extends WidgetType { constructor(src, alt) { super(); this.src = src; this.alt = alt; } eq(o) { return o.src === this.src; } toDOM() { const i = el('img', 'cm-inimg'); i.src = host.fileUrl(this.src) || this.src; i.alt = this.alt; return i; } ignoreEvent() { return false; } }
+class InlineImg extends WidgetType { constructor(src, alt) { super(); this.src = src; this.alt = alt; this.url = host.fileUrl(src) || (host.hasFile(src) ? '' : src); } eq(o) { return o.url === this.url && o.alt === this.alt; } toDOM() { const i = el('img', 'cm-inimg'); if (this.url) i.src = this.url; i.alt = this.alt; return i; } ignoreEvent() { return false; } }
 
 // ---------------------------------------------------------------- embeds on a line of their own
 const IMG_LINE = /^\s*!\[([^\]\n]*)\]\(\s*<?([^)>\n]+?)>?(?:\s+"[^"\n]*")?\s*\)\s*$/, WIKI_LINE = /^\s*!\[\[([^\]\n]+)\]\]\s*$/;
@@ -50,7 +50,7 @@ class Embed extends WidgetType {
     const pic = isImageUrl(this.src);
     if (pic) {
       const f = el('figure'), i = el('img'), parts = this.alt.split('|'), w = +(parts[parts.length - 1].match(/^\d+$/)?.[0] || 0), cap = parts.filter(p => !/^\d+$/.test(p)).join('|');
-      i.alt = cap; i.src = url || this.src; if (w) f.style.width = w + 'px'; i.onload = () => view.requestMeasure(); i.onerror = () => { f.replaceChildren(el('span', 'missing', `“${this.src}” isn’t here. Import the picture, or paste it again.`)); view.requestMeasure(); };
+      i.alt = cap; if (!url && host.hasFile(this.src)) { f.className = 'soon'; f.append(i); box.append(f); return box; } i.src = url || this.src; if (w) f.style.width = w + 'px'; i.onload = () => view.requestMeasure(); i.onerror = () => { f.replaceChildren(el('span', 'missing', `“${this.src}” isn’t here. Import the picture, or paste it again.`)); view.requestMeasure(); };
       const g = el('span', 'grip'); g.title = 'Drag to resize';
       g.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); const x = e.clientX, w0 = f.offsetWidth; let nw = w0; g.onpointermove = m => { nw = Math.max(80, Math.min(box.clientWidth, Math.round(w0 + (m.clientX - x) * 2))); f.style.width = nw + 'px'; }; g.onpointerup = () => { g.onpointermove = g.onpointerup = null; if (nw === w0) return; const l = here(), full = nw >= box.clientWidth - 6; const nt = this.wiki ? `![[${this.src}${full ? '' : '|' + nw}]]` : `![${cap}${full ? '' : (cap ? '|' : '') + nw}](${this.src})`; view.dispatch({ changes: { from: l.from, to: l.to, insert: nt } }); }; };
       f.append(i, g); if (cap && !this.wiki) f.append(el('figcaption', '', cap)); box.append(f);
