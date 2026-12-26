@@ -26,7 +26,7 @@ It’s all Markdown, but the symbols hide until your cursor comes near. They als
 | Type this | You get |
 | --- | --- |
 | \`#\` up to \`######\` | Headings, from big to small |
-| \`-\` or \`1.\` | A list. Tab moves a line in, Shift Tab moves it out |
+| \`-\` or \`1.\` | A list. Tab moves a line in, Shift Tab moves it out. If it has gaps you don’t want, right click it |
 | \`- [ ]\` | A to-do |
 | \`>\` | A quote |
 | \`> [!note]\` | A colored box, like the one up there. Try tip or warning, too |
@@ -58,6 +58,8 @@ ${T}
 - **${C} F** finds words in the note you’re in, and **${MAC ? '⌘ ⌥ F' : 'Ctrl H'}** replaces them. Drag the box out of the way if it covers something.
 - If you know regular expressions, the \`.*\` button in that box turns them on. If you don’t, you’ll never need it.
 - The panel button, top left, has your folders, tags, calendar and trash. Drag notes and folders to move them, and sort them with the button beside **Notes**. The trash keeps things for 30 days.
+- To move, export or trash several notes at once, hold **${C}** or **Shift** and click them in the panel. On a phone, choose **Select several** in a note’s menu.
+- Long note? The small dashes in the page’s left margin open into a list of its headings. On a phone, that list is in the ••• menu.
 - Right click almost anything for a menu: words, links, tables, notes, folders, even the view. Items with an arrow open to the side when you rest on them. For spelling fixes, hold Shift while you right click.
 - Your open notes wait beside the page as bookmarks. If you’d like tabs, books or a pile of paper, change it in settings, under **Page**.
 
@@ -80,6 +82,7 @@ A few extras start switched off, under **Page**, then **Advanced**:
 - **Templates** puts your own notes in the \`/\` menu.
 - **Word goals** gives any note a target and a quiet progress bar.
 - **Replace in all notes** does what it says, with a preview and an undo.
+- **Paragraph as a picture** turns the text you select into an image on your theme, ready to post.
 
 ---
 

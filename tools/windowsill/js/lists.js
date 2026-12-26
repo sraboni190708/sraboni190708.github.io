@@ -12,13 +12,21 @@ const left = StateEffect.define();
 export const leftAt = StateField.define({ create: () => -1, update(v, tr) { if (v >= 0 && tr.docChanged) v = tr.changes.mapPos(v, -1); for (const e of tr.effects) if (e.is(left)) v = e.value; return v; } });
 const bare = t => t.replace(/^(?:[ \t]*>[ \t]?)+/, ''), empty = t => !bare(t).trim();
 // Does line n begin a new list, even though another one sits just above it?
-function fresh(state, n) { const D = state.doc; if (n < 2 || !empty(D.line(n - 1).text)) return false; if (n < 3 || empty(D.line(n - 2).text) || D.line(n).from === state.field(leftAt, false)) return true; const it = parse(bare(D.line(n).text)); return !!it && !it.col && /^1[.)]/.test(it.mark); }
+function fresh(state, n) { const D = state.doc; if (n < 2 || !empty(D.line(n - 1).text)) return false; if (n < 3 || empty(D.line(n - 2).text) || D.line(n).from === state.field(leftAt, false)) return true; const it = parse(bare(D.line(n).text)); if (!it || it.col || !/^1[.)]/.test(it.mark)) return false; for (let k = n - 2; k > 0 && n - k < 60; k--) { const p = parse(bare(D.line(k).text)); if (p && !p.col) return !/^1[.)]/.test(p.mark); } return true; } // a list that says 1. every time is still one list
 // Should the next item have an empty line before it? Only when its own list is spaced that way.
 export function spaced(state, pos) {
   const D = state.doc, at = n => bare(D.line(n).text), end = t => t.trim() && !/^[ \t]/.test(t) && !parse(t); let n = D.lineAt(pos).number, me = parse(at(n)); const in_ = colOf(/^[ \t]*/.exec(at(n))[0]);
   while (!me && n > 1) { const p = parse(at(--n)); if (p && p.col < in_) me = p; else if (end(at(n))) return false; } if (!me) return false;
   if (!fresh(state, n)) for (let k = n - 1; k > 0 && n - k < 400; k--) { const p = parse(at(k)); if (p && p.col === me.col) return empty(D.line(n - 1).text); if ((p && p.col < me.col) || end(at(k))) break; if (fresh(state, k)) break; }
   for (let k = n + 1; k <= D.lines && k - n < 400; k++) { const p = parse(at(k)); if (fresh(state, k) && !empty(D.line(k).text) && (!p || p.col <= me.col)) return false; if (p && p.col === me.col) return empty(D.line(k - 1).text); if ((p && p.col < me.col) || end(at(k))) return false; } return false;
+}
+
+// The empty lines between the items of the list at `pos`, as changes that take them out. None when it isn't a gappy list.
+export function gaps(state, pos) {
+  const D = state.doc, at = n => bare(D.line(n).text), end = t => t.trim() && !/^[ \t]/.test(t) && !parse(t), n = D.lineAt(pos).number; if (end(at(n))) return [];
+  let s = n, e = n; while (s > 1 && n - s < 2000 && !end(at(s - 1)) && !(at(s).trim() && fresh(state, s))) s--; while (e < D.lines && e - n < 2000 && !end(at(e + 1)) && !(at(e + 1).trim() && fresh(state, e + 1))) e++;
+  while (s <= e && !parse(at(s))) s++; while (e > s && !at(e).trim()) e--; if (n < s || n > e) return [];
+  const out = []; for (let k = s + 2; k <= e; k++) if (parse(at(k)) && !at(k - 1).trim()) out.push({ from: D.line(k - 1).from, to: D.line(k).from }); return out;
 }
 
 // The run of lines around `pos` that belong to one list
