@@ -115,7 +115,7 @@ Swipe right for your notes and left for the ones you have open. Add this page to
 | Start a new note | ${A} N |
 | Open today’s note | ${C} ${MAC ? '⇧' : 'Shift'} D |
 | Drop a line in your inbox | ${C} ${MAC ? '⇧' : 'Shift'} I |
-| Put this note away | ${A} W |
+| Close this note (it stays in your notes) | ${A} W |
 | Bold or italic | ${C} B or ${C} I |
 | Link the selected words | ${C} K |
 | Jump to an open note | ${A} 1 to 9 |
