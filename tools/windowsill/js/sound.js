@@ -62,14 +62,13 @@ export const silence = () => { if (ctx) mix({}, .6); };
 export function softness(v) { soft = v; live.brown?.parts.tune(); }
 
 // ---- the keyboard. Each key is made fresh, so no two are quite the same.
-export const KEYS = { creamy: 'Creamy', typewriter: 'Typewriter', drops: 'Raindrops', bubbles: 'Bubbles', kalimba: 'Kalimba', pencil: 'Pencil' };
+export const KEYS = { creamy: 'Creamy', typewriter: 'Typewriter', bubbles: 'Bubbles', kalimba: 'Kalimba', pencil: 'Pencil' };
 let short, walk = 4; const hiss = () => { if (!short) { short = ctx.createBuffer(1, ctx.sampleRate * .4, ctx.sampleRate); const d = short.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(); s.buffer = short; return s; };
 function tick(t, f, q, v, len, type = 'bandpass') { const s = hiss(), g = gain(0); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); chain(s, filt(type, f, q), g, keysOut); s.start(t, Math.random() * .2); s.stop(t + len + .01); }
 function tone(t, f, to, v, len, type = 'sine') { const o = ctx.createOscillator(), g = gain(0); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len * .8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + len); chain(o, g, keysOut); o.start(t); o.stop(t + len + .02); }
 const TAP = {
   creamy(t, k) { const p = (k === 'space' ? .72 : k === 'enter' ? .8 : 1) * rnd(.93, 1.08); tick(t, 1250 * p, 1.1, .34, .035); tone(t, 205 * p, 128 * p, .34, .075); tick(t + .055 + rnd(0, .02), 2100 * p, 1.4, .06, .02); },
   typewriter(t, k) { if (k === 'enter') { tone(t + .05, 2093, 0, .11, 1.1); tone(t + .05, 4190, 0, .035, .7); } const p = rnd(.92, 1.1) * (k === 'space' ? .7 : 1); tick(t, 2900 * p, .8, .62, .026); tick(t + .004, 720 * p, 2.2, .5, .05); tone(t, 172 * p, 90, .16, .05, 'triangle'); tick(t + .06, 4200, 2, .07, .018); },
-  drops(t, k) { const f = rnd(700, 1500) * (k === 'space' ? .6 : 1); tone(t, f, f * 1.65, .17, .09); if (k === 'enter') { tone(t + .08, f * .7, f * 1.3, .12, .12); tone(t + .17, f * 1.1, f * 1.8, .08, .1); } },
   bubbles(t, k) { const f = rnd(240, 430) * (k === 'enter' ? .7 : 1); tone(t, f, f * 2.5, .26, .07); tone(t + .025, f * 1.7, f * 3.3, .07, .05); },
   kalimba(t, k) { const S = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880]; if (k === 'enter') { for (const i of [0, 2, 5]) { tone(t + i * .012, S[i], 0, .13, 1.3); } return; } walk = Math.max(0, Math.min(9, walk + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0])); const f = k === 'space' ? S[walk] / 2 : S[walk]; tone(t, f, 0, .2, .85); tone(t, f * 5.4, 0, .02, .09); },
   pencil(t, k) { const p = rnd(.8, 1.25); tick(t, 3300 * p, .9, .2, k === 'space' ? .03 : .075); tick(t + .02, 5200 * p, 1.2, .09, .05); if (k === 'enter') tick(t + .07, 2400, .7, .2, .13); },

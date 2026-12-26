@@ -694,7 +694,7 @@ pick('#f-pic', f => app.addFiles(f)); pick('#f-in', f => takeIn(f)); pick('#f-di
 // ---------------------------------------------------------------- start
 const WELCOMES = [969, 1017]; // how long each earlier version was, to know an untouched one
 async function start() {
-  await S.load(); set = { ...D, ...(await S.kv.get('settings') || {}) }; set.frame &&= 'theme'; const b = await S.kv.get('bg'); if (b) await ownPhoto(b).catch(() => {});
+  await S.load(); set = { ...D, ...(await S.kv.get('settings') || {}) }; set.frame &&= 'theme'; if (!KEYS[set.keys]) set.keys = ''; const b = await S.kv.get('bg'); if (b) await ownPhoto(b).catch(() => {});
   for (const n of [...S.notes.values()]) if (n.trashed && Date.now() - n.trashed > 30 * 864e5) S.dropNote(n.id);
   if (!S.notes.size && !set.met) { set.met = 1; const c = document.createElement('canvas'); paintScene(c, 'sea', 1280, 760, 1); const o = document.createElement('canvas'); o.width = 1280; o.height = 560; o.getContext('2d').drawImage(c, 0, 60, 1280, 560, 0, 0, 1280, 560); const bl = await new Promise(r => o.toBlob(r, 'image/png')); if (bl) await S.addFile(bl, 'seaside.png'); const t = Date.now(); for (const [i, s] of STARTER.entries()) await S.saveNote({ id: S.uid(), created: t - i, updated: t - i, starter: true, ...s }); set.cur = 'guide'; set.tabs = ['guide']; }
   // The first welcome note was an ordinary one. If nobody wrote in it, the new one takes its place
