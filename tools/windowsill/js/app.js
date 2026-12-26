@@ -1,7 +1,7 @@
 // Windowsill: the room around the editor. Tabs, drawer, palette, the view, in and out.
 import { EditorState, EditorView, undo, redo } from './vendor.js';
 import * as S from './store.js';
-import { host, refresh, frontRange, parseFront, shownMoved } from './live.js';
+import { host, refresh, settle, frontRange, parseFront, shownMoved } from './live.js';
 import { writing, floatingBar, icon, insertBlock, insertText, addProps } from './edit.js';
 import { headings } from './headings.js';
 import { pageMenu, fieldMenu, isField } from './context.js';
@@ -89,7 +89,7 @@ const ask = ({ title, text, value = '', ph = '', ok = 'Done', type = 'text', lis
 }, res));
 const sure = (title, text, ok) => new Promise(res => dialog(b => { b.append(el('h2', '', title), el('p', '', text)); const g = el('div', 'go'), y = el('button', 'btn main', ok); y.type = 'submit'; g.append(btn('btn', 'Cancel', closeDlg), y); b.append(g); b.onsubmit = e => { e.preventDefault(); dlg.done = null; closeDlg(); res(true); }; setTimeout(() => y.focus()); }, res));
 const ago = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'today' : d < 2 ? 'yesterday' : `${d} days ago`; };
-const K = (m, k) => MAC ? { mod: '⌘', alt: '⌥', shift: '⇧' }[m] + k : { mod: 'Ctrl', alt: 'Alt', shift: 'Shift' }[m] + '+' + k, both = k => K('mod', K('shift', k));
+const K = (m, k) => MAC ? { mod: '⌘', alt: '⌥', shift: '⇧' }[m] + k : { mod: 'Ctrl', alt: 'Alt', shift: 'Shift' }[m] + '+' + k, both = k => K('mod', K('shift', k)), side = k => MAC ? '⌃' + k : 'Alt+' + k; // Option types characters on a Mac, so Control does this job there
 
 // ---------------------------------------------------------------- the view outside
 let stopAir = () => {}, bg = null, shades = null;
@@ -194,7 +194,7 @@ function lookPanel(by, tab) {
 // ---------------------------------------------------------------- notes
 let view = null, cur = null, dirty = false, saveT = 0; const states = new Map(); const ch = 'BroadcastChannel' in window ? new BroadcastChannel('windowsill') : null;
 const shout = m => ch?.postMessage({ ...m, at: S.place()?.id || '' });
-const flush = () => { if (!dirty || !cur) return; dirty = false; clearTimeout(saveT); delete cur.starter; cur.body = view.state.doc.toString(); cur.updated = Date.now(); const n = cur; S.saveNote(n).then(() => { shout({ id: n.id }); saved(); }, () => { if (S.disk) return lostFolder(); saved('Not saved: this browser is out of space'); toast('This note couldn’t be saved. Export your notes now.'); }); S.place() && warm(n); };
+const flush = () => { if (cur && view) settle(view); if (!dirty || !cur) return; dirty = false; clearTimeout(saveT); delete cur.starter; cur.body = view.state.doc.toString(); cur.updated = Date.now(); const n = cur; S.saveNote(n).then(() => { shout({ id: n.id }); saved(); }, () => { if (S.disk) return lostFolder(); saved('Not saved: this browser is out of space'); toast('This note couldn’t be saved. Export your notes now.'); }); S.place() && warm(n); };
 const saved = t => { syncBtn(); $('#saved').textContent = t || (S.repo ? R.syncing() ? 'Syncing with GitHub…' : gitErr && gitErr.kind !== 'offline' ? 'Saved here. GitHub needs a look' : R.unsent() ? 'Saved here, not on GitHub yet' : 'Saved to GitHub' : S.disk ? `Saved to ${S.disk.name}` : S.persistent ? 'Saved in this browser' : 'Not saving: private window'); };
 const later = () => { dirty = true; clearTimeout(saveT); saveT = setTimeout(() => { flush(); counts(); drawerSoon(); }, 450); };
 let base = null; const today = () => new Date().toDateString();
@@ -616,7 +616,7 @@ async function undoEverywhere() {
   const L = undoWide; if (!L) return; undoWide = null; flush(); let kept = 0; for (const [id, was, now] of L) { const n = S.notes.get(id); if (!n || n.trashed) continue; if (n.body !== now) { kept++; continue; } if (n === cur) { view.dispatch({ changes: edits(view.state.doc.toString(), was.replace(/\r\n/g, '\n')) }); flush(); } else { n.body = was; n.updated = Date.now(); states.delete(id); await S.saveNote(n); shout({ id }); } }
   tabs(); drawer(); view.dispatch({ effects: refresh.of(null) }); toast(kept ? `Put back, except ${some(kept, 'note')} you’ve changed since` : 'All put back');
 }
-function shortcuts() { const m = x => K('mod', x), a = x => K('alt', x); dialog(b => { b.append(el('h2', '', 'Keyboard shortcuts')); const d = el('dl', 'keys');[['Search notes and what’s inside them', m('K')], ['New note', a('N')], ['Put this note away', a('W')], ['Select several notes', MAC ? '⌘ or ⇧ click' : 'Ctrl or Shift click'], ['Go to open note 1 to 9', a('1')], ['Today’s note', both('D')], ['Drop a line in your inbox', both('I')], ['Find and replace', MAC ? '⌘⌥F' : 'Ctrl+H'], ['Save, and sync with GitHub', m('S')], ['Show or hide the notes', m('\\')], ['Bold, italic', m('B') + '  ' + m('I')], ['Highlight', m((MAC ? '⇧' : 'Shift+') + 'H')], ['Strikethrough', m((MAC ? '⇧' : 'Shift+') + 'X')], ['Link the selected words', m('K')], ['Heading 1, 2, 3', m((MAC ? '⌥' : 'Alt+') + '1')], ['Check off a to-do', m('Enter')], ['Insert anything', '/'], ['Today’s date, or the time', '/date  /time'], ['Link a note', '[['], ['Follow a link you’re editing', m('click')]].forEach(([t, k]) => { const dd = el('dd'); dd.append(el('kbd', '', k)); d.append(el('dt', '', t), dd); }); const g = el('div', 'go'), c = el('button', 'btn main', 'Close'); c.type = 'submit'; g.append(c); b.append(d, g); b.onsubmit = e => { e.preventDefault(); closeDlg(); }; setTimeout(() => c.focus()); }); }
+function shortcuts() { const m = x => K('mod', x), a = side; dialog(b => { b.append(el('h2', '', 'Keyboard shortcuts')); const d = el('dl', 'keys');[['Search notes and what’s inside them', m('K')], ['New note', a('N')], ['Put this note away', a('W')], ['Select several notes', MAC ? '⌘ or ⇧ click' : 'Ctrl or Shift click'], ['Go to open note 1 to 9', a('1')], ['Today’s note', both('D')], ['Drop a line in your inbox', both('I')], ['Find and replace', MAC ? '⌘⌥F' : 'Ctrl+H'], ['Save, and sync with GitHub', m('S')], ['Show or hide the notes', m('\\')], ['Bold, italic', m('B') + '  ' + m('I')], ['Highlight', m((MAC ? '⇧' : 'Shift+') + 'H')], ['Strikethrough', m((MAC ? '⇧' : 'Shift+') + 'X')], ['Link the selected words', m('K')], ['Heading 1, 2, 3', m((MAC ? '⌥' : 'Alt+') + '1')], ['Check off a to-do', m('Enter')], ['Insert anything', '/'], ['Today’s date, or the time', '/date  /time'], ['Link a note', '[['], ['Follow a link you’re editing', m('click')]].forEach(([t, k]) => { const dd = el('dd'); dd.append(el('kbd', '', k)); d.append(el('dt', '', t), dd); }); const g = el('div', 'go'), c = el('button', 'btn main', 'Close'); c.type = 'submit'; g.append(c); b.append(d, g); b.onsubmit = e => { e.preventDefault(); closeDlg(); }; setTimeout(() => c.focus()); }); }
 
 // ---------------------------------------------------------------- searching inside notes
 // Words can come in any order and with any Markdown between them. Same length in and out, so places still line up.
@@ -660,6 +660,11 @@ function palette(start = '') {
 }
 
 // ---------------------------------------------------------------- keys, drops, files
+// New note, put away, and open notes 1 to 9. On a Mac the editor uses Control + N for "down a line", so this has to come first
+addEventListener('keydown', e => {
+  if (dlg || e.repeat || e.metaKey || e.shiftKey || (MAC ? !e.ctrlKey || e.altKey : !e.altKey || e.ctrlKey)) return; const c = e.code, t = /^Digit[1-9]$/.test(c) ? set.tabs[c[5] - 1] : null; if (c !== 'KeyN' && c !== 'KeyW' && !t) return;
+  e.preventDefault(); e.stopPropagation(); closePop(); c === 'KeyN' ? newNote() : c === 'KeyW' ? cur && closeTab(cur.id) : openNote(t);
+}, true);
 // heard first, so they work from inside a table or the find box, and before the browser takes the keys
 addEventListener('keydown', e => {
   if (!(MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey) || e.altKey) return; const k = e.key.toLowerCase();
@@ -673,7 +678,6 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (dlg) { e.preventDefault(); closeDlg(); } else if (popped) closePop(); else if (picks.size) unpick(); else if ($('#tabside').classList.contains('open')) openTabs(false); else if (!$('#scrim').hidden) openDrawer(false); return; }
   if (m && !e.altKey && !e.shiftKey && (k === 'k' || k === 'p' || k === 'o')) { if (e.defaultPrevented) return; e.preventDefault(); dlg ? closeDlg() : palette(); }
   else if (m && e.key === '\\') { e.preventDefault(); openDrawer(!$('#drawer').classList.contains('open')); } else if (m && k === 'f' && !e.altKey && !dlg && !view.hasFocus) { e.preventDefault(); findIn(); } else if (!dlg && (MAC ? m && e.altKey && e.code === 'KeyF' : m && !e.altKey && !e.shiftKey && k === 'h')) { e.preventDefault(); findIn(true); }
-  else if (e.altKey && !e.metaKey && !e.ctrlKey && !dlg) { const c = e.code; if (c === 'KeyN') { e.preventDefault(); newNote(); } else if (c === 'KeyW') { e.preventDefault(); closeTab(cur.id); } else if (/^Digit[1-9]$/.test(c)) { const t = set.tabs[+c[5] - 1]; e.preventDefault(); if (t) openNote(t); } }
 }, false);
 // Swipe right for notes, left for open tabs. Swiping back closes them.
 function swipes() { let x = 0, y = 0, ok = false; addEventListener('touchstart', e => { const t = e.touches[0]; x = t.clientX; y = t.clientY; ok = e.touches.length === 1 && innerWidth <= 720 && !dlg && !popped && !e.target.closest?.('.scroll,.cm-embed,input,select,#fmt,.cm-tooltip,.grip') && getSelection().isCollapsed; }, { passive: true }); addEventListener('touchend', e => { if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x, dy = t.clientY - y; if (Math.abs(dx) < 64 || Math.abs(dy) > Math.abs(dx) * .55 || !getSelection().isCollapsed) return; const L = $('#drawer').classList.contains('open'), R = $('#tabside').classList.contains('open'); if (dx > 0) R ? openTabs(false) : !L && openDrawer(true); else L ? openDrawer(false) : !R && openTabs(true); }, { passive: true }); }
@@ -708,7 +712,7 @@ async function start() {
     if (isField(t)) { const top = t.id === 'title', L = fieldMenu(t, app); e.preventDefault(); if (popped?.box.contains(t)) return; bar.hide(); menu(null, [...L, ...(top ? ['-', ...noteItems(cur, false, true)] : []), t.spellcheck && set.spell && '-', t.spellcheck && set.spell && { hint: 'Shift and right click for spelling' }], here(e), true); if (dlg) popped.box.style.zIndex = 70; return; }
     if (dlg) return; if (t.closest('input,textarea,select,.finder,iframe,audio,video,#drawer,#tabside')) return;
     if (view.contentDOM.contains(t)) { const L = pageMenu(e, view, app).filter(Boolean); e.preventDefault(); bar.hide(); return menu(null, [...L, set.spell && '-', set.spell && { hint: 'Shift and right click for spelling' }], here(e), true); }
-    e.preventDefault(); menu(null, [['plus', 'New note', () => newNote(), K('alt', 'N')], set.daily && ['sun', 'Today’s note', () => openDay(), both('D')], ['inbox', 'Add to Inbox', jot, both('I')], '-', { ic: 'view', name: 'Theme', sub: () => Object.entries(SCENES).map(([k, v]) => [k === set.view ? 'check' : 'M0 0', v.name, () => setView(k)]) }, { ic: 'M4 4h16v16H4zM4 9.500h16M4 15h16M9.500 4v16M15 4v16', name: 'Paper', sub: () => [['', 'Blank'], ['dots', 'Dots'], ['grid', 'Grid']].map(([k, n]) => [k === set.paper ? 'check' : 'M0 0', n, () => { set.paper = k; keep(); look(); }]) }, '-', ['out', 'Import and export', () => filesDlg()]], here(e)); });
+    e.preventDefault(); menu(null, [['plus', 'New note', () => newNote(), side('N')], set.daily && ['sun', 'Today’s note', () => openDay(), both('D')], ['inbox', 'Add to Inbox', jot, both('I')], '-', { ic: 'view', name: 'Theme', sub: () => Object.entries(SCENES).map(([k, v]) => [k === set.view ? 'check' : 'M0 0', v.name, () => setView(k)]) }, { ic: 'M4 4h16v16H4zM4 9.500h16M4 15h16M9.500 4v16M15 4v16', name: 'Paper', sub: () => [['', 'Blank'], ['dots', 'Dots'], ['grid', 'Grid']].map(([k, n]) => [k === set.paper ? 'check' : 'M0 0', n, () => { set.paper = k; keep(); look(); }]) }, '-', ['out', 'Import and export', () => filesDlg()]], here(e)); });
   addEventListener('pointermove', e => { if (held && !e.buttons) { held = null; drawer(); } }, { passive: true }); // a drag that ended somewhere odd
   let press = null; addEventListener('pointerdown', e => { press = e.target; }, true); $('#sheet').onclick = e => { if (press === e.target && (e.target.id === 'sheet' || e.target.id === 'editor')) { view.dispatch({ selection: { anchor: view.state.doc.length } }); view.focus(); } };
   // Tables and properties are little text boxes of their own, so they tell the keyboard sounds themselves

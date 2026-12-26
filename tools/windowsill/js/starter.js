@@ -1,6 +1,6 @@
 // The notes a new visitor finds.
 const pad = x => String(x).padStart(2, '0'), d = new Date(), day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform), C = MAC ? '⌘' : 'Ctrl', A = MAC ? '⌥' : 'Alt', T = '```';
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform), C = MAC ? '⌘' : 'Ctrl', A = MAC ? 'Control' : 'Alt', T = '```';
 // The welcome note is the manual. It lives apart from everyone's own notes, so it can be changed, put away and reset freely.
 export const GUIDE = { title: 'Welcome to your windowsill', body: `Pull up a chair. This is a real note, and you can’t break it. Scribble on it, or delete the lot. Once you change something, **Reset this note** shows up at the bottom. If you throw it away, **Welcome note** in the ••• menu brings it back.
 

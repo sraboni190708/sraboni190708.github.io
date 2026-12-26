@@ -105,6 +105,11 @@ class Embed extends WidgetType {
   ignoreEvent() { return true; }
 }
 
+// Cells and properties hold on to their words until you leave them. This hands them over early, with the cursor staying put.
+export const settle = view => { const a = document.activeElement; if (a?.commit && view.dom.contains(a)) a.commit(); };
+// Only ever write over the text we were drawn from, so nothing can land in a note that was opened meanwhile
+const mine = (view, r, src) => r.to <= view.state.doc.length && view.state.sliceDoc(r.from, r.to).trim() === src.trim();
+
 // ---------------------------------------------------------------- tables you can type into
 export function parseTable(src) {
   const cells = l => { const s = l.trim().replace(/^\|/, '').replace(/(^|[^\\])\|$/, '$1'); const o = []; let c = ''; for (let i = 0; i < s.length; i++) { if (s[i] === '\\' && s[i + 1] === '|') { c += '|'; i++; } else if (s[i] === '|') { o.push(c.trim()); c = ''; } else c += s[i]; } o.push(c.trim()); return o; };
@@ -124,11 +129,12 @@ class Table extends WidgetType {
   fill(box, view) {
     const T = parseTable(this.src); box._src = this.src; const sc = el('div', 'scroll'), tb = el('table');
     const range = () => { let n = syntaxTree(view.state).resolveInner(view.posAtDOM(box), 1); while (n && n.name !== 'Table') n = n.parent; if (n) return n; const p = view.posAtDOM(box); return { from: p, to: p + box._src.length }; };
-    const write = redraw => { const s = tableText(T); if (s === box._src && !redraw) return; const r = range(); if (!redraw) box._src = s; view.dispatch({ changes: { from: r.from, to: r.to, insert: s }, userEvent: 'input' }); };
+    const write = redraw => { const s = tableText(T); if (s === box._src && !redraw) return; const r = range(); if (!mine(view, r, box._src)) return; if (!redraw) box._src = s; view.dispatch({ changes: { from: r.from, to: r.to, insert: s }, userEvent: 'input' }); };
     const cellAt = (r, c) => box.querySelector(`[data-r="${r}"][data-c="${c}"]`);
     T.rows.forEach((row, r) => { const tr = el('tr'); row.forEach((v, c) => {
       const d = el(r ? 'td' : 'th'); if (T.al[c]) d.style.textAlign = T.al[c]; const s = el('div', 'cell'); s.contentEditable = 'plaintext-only'; if (s.contentEditable !== 'plaintext-only') s.contentEditable = 'true'; s.dataset.r = r; s.dataset.c = c; s.innerHTML = inline(v);
       s.onfocus = () => { s.textContent = T.rows[r][c]; box.dataset.at = r + ',' + c; const g = getSelection(); g.selectAllChildren(s); g.collapseToEnd(); };
+      s.commit = () => { T.rows[r][c] = s.textContent.trim(); write(); };
       s.onblur = () => { T.rows[r][c] = s.textContent.trim(); s.innerHTML = inline(T.rows[r][c]); write(); };
       s.onkeydown = e => { e.stopPropagation(); const go = (a, b) => { e.preventDefault(); const n = cellAt(a, b); if (n) n.focus(); }; if (e.key === 'Tab') { const i = r * row.length + c + (e.shiftKey ? -1 : 1); if (i >= T.rows.length * row.length) { e.preventDefault(); s.blur(); add('row', T.rows.length - 1); setTimeout(() => cellAt(T.rows.length - 1, 0)?.focus()); } else go(Math.floor(i / row.length), i % row.length); } else if (e.key === 'Enter' && !e.isComposing) { if (r + 1 < T.rows.length) go(r + 1, c); else { e.preventDefault(); s.blur(); view.focus(); const D = view.state.doc, l = D.lineAt(range().to), b = k => l.number + k <= D.lines ? D.line(l.number + k).text.trim() : null; if (b(1) || b(1) === null || b(2) || b(2) === null) view.dispatch({ changes: { from: l.to, insert: '\n' + (b(1) ? '\n' : b(1) === null ? '\n' : '') }, selection: { anchor: l.to + 2 }, userEvent: 'input' }); else view.dispatch({ selection: { anchor: D.line(l.number + 2).from } }); } } else if (e.key === 'ArrowDown' && r + 1 < T.rows.length) go(r + 1, c); else if (e.key === 'ArrowUp' && r) go(r - 1, c); else if (e.key === 'Escape') { s.blur(); view.focus(); } };
       s.oninput = e => e.stopPropagation(); s.onpaste = e => { e.preventDefault(); e.stopPropagation(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' ')); };
@@ -157,12 +163,12 @@ class Props extends WidgetType {
   updateDOM(d, view) { if (d._src !== this.src) this.fill(d, view); return true; }
   fill(box, view) {
     box._src = this.src; const P = parseFront(this.src);
-    const write = redraw => { const s = frontText(P.filter(p => p.k)); if (s === box._src) return; if (!redraw) box._src = s; const r = frontRange(view.state.doc); if (r) view.dispatch({ changes: { from: r.from, to: r.to, insert: s }, userEvent: 'input' }); };
+    const write = redraw => { const s = frontText(P.filter(p => p.k)); if (s === box._src) return; const r = frontRange(view.state.doc); if (!r || !mine(view, r, box._src)) return; if (!redraw) box._src = s; view.dispatch({ changes: { from: r.from, to: r.to, insert: s }, userEvent: 'input' }); };
     const rows = P.map(p => {
       const row = el('div', 'prop'), k = el('input', 'pk'), isTags = /^tags?$/i.test(p.k), v = el('div', 'pv'), i = el('input', 'pi'); k.value = p.k; k.setAttribute('aria-label', 'Property name'); k.onchange = () => { p.k = k.value.replace(/[:\n]/g, '').trim(); write(true); };
       i.value = p.v; i.placeholder = 'Empty'; i.setAttribute('aria-label', p.k); if (/^(date|created|due|deadline|published)$/i.test(p.k) && /^(\d{4}-\d\d-\d\d)?$/.test(p.v)) i.type = 'date';
       const pills = () => { v.querySelector('.pills')?.remove(); if ((p.list || isTags) && p.v) { const s = el('span', 'pills'); p.v.split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean).forEach(x => { const t = el('button', isTags ? 'tag' : 'tag plain', x); t.type = 'button'; t.onclick = e => { e.stopPropagation(); isTags ? host.openTag(x) : i.focus(); }; s.append(t); }); s.onclick = () => i.focus(); v.prepend(s); v.classList.add('has'); } else v.classList.remove('has'); };
-      i.onchange = () => { p.v = i.value.trim(); write(); pills(); }; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { i.blur(); view.focus(); } }; k.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); i.focus(); } }; v.append(i); pills();
+      i.onchange = () => { p.v = i.value.trim(); write(); pills(); }; i.commit = () => { p.v = i.value.trim(); write(); }; k.commit = () => k.onchange(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { i.blur(); view.focus(); } }; k.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); i.focus(); } }; v.append(i); pills();
       const x = el('button', 'px'); x.type = 'button'; x.innerHTML = svg('M6 6l12 12M18 6L6 18'); x.setAttribute('aria-label', 'Remove ' + p.k); x.onclick = () => { P.splice(P.indexOf(p), 1); if (!P.length) { const r = frontRange(view.state.doc); view.dispatch({ changes: { from: 0, to: Math.min(view.state.doc.length, r.to + 1) } }); } else write(true); };
       row.append(k, v, x); return row;
     });
