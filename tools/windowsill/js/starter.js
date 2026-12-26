@@ -34,7 +34,7 @@ It’s all Markdown, but the symbols hide until your cursor comes near. They als
 | \`==highlight==\` | ==highlight== |
 | \`~~crossed out~~\` | ~~crossed out~~ |
 | \`---\` | A divider, drawn to match your theme |
-| \`/date\` or \`/time\` | Today’s date, or the time |
+| \`/date\` or \`/time\`, then a space | Today’s date, or the time |
 
 Three backticks make a code block, with colors and a copy button:
 
